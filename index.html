@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donasi GSS - Komatsu Indonesia</title>
+
+    <script>
+      // ============================================================
+      // KONFIGURASI SUPABASE (TERPASANG & SIAP ONLINE)
+      // ============================================================
+      const SUPABASE_URL = 'https://zthxvsuhtkwsosqkgucu.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_3dCtN62PZ0HwJMskV_8oOw_VOszsCvc';
+
+      window.APP_CONFIG = {
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+      };
+    </script>
+
+    <!-- Google Fonts: Inter & IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['IBM Plex Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#0F2342',
+                            hover: '#0A182E',
+                            light: '#1A345D',
+                        },
+                        gold: {
+                            DEFAULT: '#D99B00',
+                            soft: '#FEF7E6',
+                            border: '#F3D78A',
+                        },
+                        appbg: '#F3F5F8',
+                        line: '#E2E8F0',
+                        fin: {
+                            in: '#0F766E',
+                            out: '#B91C1C',
+                            trf: '#1D4ED8',
+                            cash: '#B45309',
+                        }
+                    },
+                    boxShadow: {
+                        card: '0 1px 3px rgba(15, 35, 66, 0.06)',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- External Libraries (Stable CDNs) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #F3F5F8;
+            color: #111827;
+        }
+        .num-cell {
+            font-family: 'IBM Plex Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .scroll-thin::-webkit-scrollbar {
+            height: 7px;
+            width: 7px;
+        }
+        .scroll-thin::-webkit-scrollbar-track {
+            background: #EEF2F6;
+        }
+        .scroll-thin::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        .scroll-thin::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        .nav-item-active {
+            background-color: #1A345D;
+            color: #FFFFFF;
+            border-left: 3px solid #D99B00;
+        }
+        .nav-item-inactive {
+            color: #CBD5E1;
+            border-left: 3px solid transparent;
+        }
+        .nav-item-inactive:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+            color: #FFFFFF;
+        }
+        @keyframes toastSlide {
+            from { transform: translateY(12px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-anim {
+            animation: toastSlide 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex bg-appbg text-[#111827] antialiased">
+
+    <!-- ==================== LOADING OVERLAY ==================== -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl px-6 py-4 flex items-center gap-3.5 max-w-xs w-full">
+            <svg class="animate-spin h-5 w-5 text-navy shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <div class="min-w-0">
+                <div id="loadingText" class="text-sm font-semibold text-navy truncate">Memuat data...</div>
+                <div class="text-[11px] text-slate-500">Mohon tunggu sebentar</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MOBILE SIDEBAR BACKDROP ==================== -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 z-40 bg-slate-900/50 lg:hidden"></div>
+
+    <!-- ==================== FIXED LEFT CORPORATE SIDEBAR ==================== -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-navy text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out border-r border-slate-800">
+        <!-- Brand Header -->
+        <div class="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded bg-gold flex items-center justify-center shrink-0 shadow-sm">
+                    <svg class="w-5 h-5 text-navy" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m-7-7l7-7 7 7M5 21h14" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div id="sidebarAppTitle" class="text-sm font-bold tracking-tight text-white truncate">Donasi GSS</div>
+                    <div id="sidebarAppSubtitle" class="text-[11px] text-slate-300 truncate">Komatsu Indonesia</div>
+                </div>
+            </div>
+            <button onclick="toggleSidebar(false)" class="lg:hidden p-2 text-slate-300 hover:text-white min-h-[40px] min-w-[40px] flex items-center justify-center" aria-label="Tutup Menu">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 py-4 space-y-1 overflow-y-auto scroll-thin">
+            <div class="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</div>
+
+            <button onclick="switchSection('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-2.5 min-h-[42px] text-sm font-medium transition nav-item-active text-left">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+                </svg>
+                <span>Dashboard &amp; Transaksi</span>
+            </button>
+
+            <button onclick="switchSection('penerima')" id="nav-penerima" class="w-full flex items-center gap-3 px-4 py-2.5 min-h-[42px] text-sm font-medium transition nav-item-inactive text-left">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Data Penerima Bantuan</span>
+            </button>
+
+            <button onclick="switchSection('plants')" id="nav-plants" class="w-full flex items-center gap-3 px-4 py-2.5 min-h-[42px] text-sm font-medium transition nav-item-inactive text-left">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+                <span>Master Plant</span>
+            </button>
+
+            <!-- Menu Khusus Super Admin -->
+            <div id="superAdminNavGroup" class="hidden pt-4">
+                <div class="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gold">Administrasi Sistem</div>
+                <button onclick="switchSection('superadmin')" id="nav-superadmin" class="w-full flex items-center gap-3 px-4 py-2.5 min-h-[42px] text-sm font-medium transition nav-item-inactive text-left">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span>Panel Super Admin</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Sidebar Footer Session & Connection Info -->
+        <div class="p-4 border-t border-white/10 text-xs text-slate-300 shrink-0 space-y-2.5">
+            <button onclick="openDiagnosticModal()" id="sidebarConnBadge" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition text-left">
+                <span class="flex items-center gap-1.5 font-medium truncate">
+                    <span id="sidebarConnDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                    <span id="sidebarConnText" class="truncate">Mode Lokal (Demo)</span>
+                </span>
+                <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+            <div>
+                <div class="flex items-center justify-between mb-0.5">
+                    <span class="text-slate-400">Status Akses</span>
+                    <span id="sidebarRoleBadge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-700 text-slate-200 uppercase">Viewer</span>
+                </div>
+                <div id="sidebarUserName" class="font-medium text-white truncate">Mode Lihat (Read-Only)</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE WRAPPER ==================== -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
+
+        <!-- ==================== STICKY TOP HEADER BAR ==================== -->
+        <header class="sticky top-0 z-30 bg-white border-b border-line shadow-card">
+            <div class="px-4 sm:px-6 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <!-- Left: Hamburger + Page Title -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100 min-h-[40px] min-w-[40px] flex items-center justify-center" aria-label="Buka Menu">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 id="topAppTitle" class="text-base sm:text-lg font-bold text-navy truncate">Donasi GSS - Komatsu Indonesia</h1>
+                        <p id="topPageSubtitle" class="text-xs text-slate-500 truncate">Dashboard Keuangan &amp; Kontrol Transaksi Donasi</p>
+                    </div>
+                </div>
+
+                <!-- Right: Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Connection Status Badge (Clickable for Diagnostics) -->
+                    <button onclick="openDiagnosticModal()" id="headerConnBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition" title="Klik untuk melihat status & diagnostik koneksi">
+                        <span id="headerConnDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span id="headerConnText" class="hidden md:inline">Mode Lokal (Demo)</span>
+                    </button>
+
+                    <!-- Sync / Refresh Button -->
+                    <button onclick="syncDatabase()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-navy border border-line transition" title="Sinkronisasi / Muat Ulang Data">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span class="hidden xl:inline">Sinkronisasi</span>
+                    </button>
+
+                    <!-- Save Button -->
+                    <button id="btnSave" onclick="handleSaveAll()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                        </svg>
+                        <span>Save</span>
+                    </button>
+
+                    <!-- Export Summarize (Excel 4 Sheets) -->
+                    <button onclick="exportSummarizeExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-[#111827] border border-line transition">
+                        <svg class="w-4 h-4 text-fin-in" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span class="hidden sm:inline">Export Summarize</span>
+                        <span class="sm:hidden">Excel</span>
+                    </button>
+
+                    <!-- Export Dashboard (PDF) -->
+                    <button id="btnExportPDF" onclick="exportDashboardPDF()" class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-[#111827] border border-line transition">
+                        <svg class="w-4 h-4 text-fin-out" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        <span class="hidden sm:inline">Export Dashboard</span>
+                        <span class="sm:hidden">PDF</span>
+                    </button>
+
+                    <div class="h-6 w-px bg-line hidden sm:block"></div>
+
+                    <!-- Auth Controls -->
+                    <button id="btnOpenLogin" onclick="openLoginModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        <span>Login Admin</span>
+                    </button>
+
+                    <button id="btnChangeOwnPass" onclick="openChangePasswordModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-line transition" title="Ubah Password">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
+                        <span class="hidden md:inline">Ubah Password</span>
+                    </button>
+
+                    <button id="btnLogout" onclick="logoutUser()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white hover:bg-red-50 text-fin-out border border-red-200 transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span class="hidden sm:inline">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== MAIN CONTENT AREA ==================== -->
+        <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+
+            <!-- ==================== SECTION 1: DASHBOARD & TRANSAKSI ==================== -->
+            <section id="view-dashboard" class="space-y-6">
+
+                <!-- 6 Filter Dropdown Dinamis -->
+                <div class="bg-white rounded-lg border border-line shadow-card p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-navy" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                            </svg>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Filter Data Donasi</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="resetFilters()" class="text-xs font-semibold text-slate-600 hover:text-fin-out px-3 py-1.5 min-h-[36px] rounded border border-line hover:border-red-200 transition">
+                                Reset Filter
+                            </button>
+                            <button onclick="toggleMobileFilters()" id="btnToggleMobileFilter" class="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold text-navy px-3 py-1.5 min-h-[36px] rounded border border-line bg-slate-50">
+                                Tampilkan Filter
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="filterGrid" class="hidden lg:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mt-3 pt-3 border-t border-line">
+                        <div>
+                            <label for="filterBulan" class="block text-[11px] font-semibold text-slate-600 mb-1">Bulan</label>
+                            <select id="filterBulan" onchange="applyFilters()" class="w-full h-10 rounded-md border border-line bg-white px-2.5 text-xs sm:text-sm text-[#111827] focus:border-navy focus:outline-none">
+                                <option value="">Semua Bulan</option>
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterTahun" class="block text-[11px] font-semibold text-slate-600 mb-1">Tahun</label>
+                            <select id="filterTahun" onchange="applyFilters()" class="w-full h-10 rounded-md border border-line bg-white px-2.5 text-xs sm:text-sm text-[#111827] focus:border-navy focus:outline-none">
+                                <option value="">Semua Tahun</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterPlant" class="block text-[11px] font-semibold text-slate-600 mb-1">Plant</label>
+                            <select id="filterPlant" onchange="applyFilters()" class="w-full h-10 rounded-md border border-line bg-white px-2.5 text-xs sm:text-sm text-[#111827] focus:border-navy focus:outline-none">
+                                <option value="">Semua Plant</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterTransfer" class="block text-[11px] font-semibold text-slate-600 mb-1">Via Transfer</label>
+                            <select id="filterTransfer" onchange="applyFilters()" class="w-full h-10 rounded-md border border-line bg-white px-2.5 text-xs sm:text-sm text-[#111827] focus:border-navy focus:outline-none">
+                                <option value="">Semua</option>
+                                <option value="gt0">Ada Transfer (&gt; 0)</option>
+                                <option value="eq0">Tanpa Transfer (= 0)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterCash" class="block text-[11px] font-semibold text-slate-600 mb-1">Cash / Tunai</label>
+                            <select id="filterCash" onchange="applyFilters()" class="w-full h-10 rounded-md border border-line bg-white px-2.5 text-xs sm:text-sm text-[#111827] focus:border-navy focus:outline-none">
+                                <option value="">Semua</option>
+                                <option value="gt0">Ada Cash (&gt; 0)</option>
+                                <option value="eq0">Tanpa Cash (= 0)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterTanggal" class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Distribusi</label>
+                            <select id="filterTanggal" onchange="applyFilters()" class="w-full h-10 rounded-md border border-line bg-white px-2.5 text-xs sm:text-sm text-[#111827] focus:border-navy focus:outline-none">
+                                <option value="">Semua Tanggal</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Area Export Dashboard PDF (KPI + 4 Grafik) -->
+                <div id="dashboard-export-area" class="space-y-6">
+                    <!-- PDF Print Header (Hidden on screen) -->
+                    <div id="pdfHeader" class="hidden bg-navy text-white p-5 rounded-lg">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h2 id="pdfAppTitle" class="text-lg font-bold">Donasi GSS - Komatsu Indonesia</h2>
+                                <p id="pdfAppSubtitle" class="text-xs text-slate-300">Laporan Dashboard Keuangan Pemasukan &amp; Penyaluran Donasi</p>
+                            </div>
+                            <div class="text-right text-xs text-slate-300">
+                                <div id="pdfExportDate" class="font-semibold text-white"></div>
+                                <div id="pdfFilterSummary"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5 Kartu KPI -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 border-t-[3px] border-t-navy">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Saldo Total</div>
+                            <div id="kpiSaldoTotal" class="mt-2 text-lg sm:text-xl font-bold num-cell text-[#111827]">Rp 0</div>
+                            <div class="mt-1 text-[11px] text-slate-500">Akumulasi kas semua periode</div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 border-t-[3px] border-t-gold">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Saldo Bulanan / Filter</div>
+                            <div id="kpiSaldoBulanan" class="mt-2 text-lg sm:text-xl font-bold num-cell text-[#111827]">Rp 0</div>
+                            <div id="kpiSaldoPeriode" class="mt-1 text-[11px] text-slate-500 truncate">Semua Periode</div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 border-t-[3px] border-t-fin-in">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Dana Masuk</div>
+                            <div id="kpiDanaMasuk" class="mt-2 text-lg sm:text-xl font-bold num-cell text-fin-in">Rp 0</div>
+                            <div id="kpiMasukDetail" class="mt-1 text-[11px] text-slate-500 truncate num-cell">Trf: Rp 0 | Cash: Rp 0</div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 border-t-[3px] border-t-fin-out">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Dana Disalurkan</div>
+                            <div id="kpiDanaDisalurkan" class="mt-2 text-lg sm:text-xl font-bold num-cell text-fin-out">Rp 0</div>
+                            <div class="mt-1 text-[11px] text-slate-500">Dana keluar sesuai filter</div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 border-t-[3px] border-t-fin-trf sm:col-span-2 xl:col-span-1">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Penerima Bantuan</div>
+                            <div id="kpiPenerima" class="mt-2 text-lg sm:text-xl font-bold num-cell text-navy">0 Org</div>
+                            <div class="mt-1 text-[11px] text-slate-500">Jumlah penerima (filter)</div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Grafik Chart.js -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 sm:p-5">
+                            <div class="mb-3">
+                                <h3 class="text-sm font-bold text-navy">Pemasukan vs Penyaluran per Plant</h3>
+                                <p class="text-xs text-slate-500">Perbandingan dana masuk dan dana disalurkan (Rp)</p>
+                            </div>
+                            <div class="relative h-64 sm:h-72 w-full">
+                                <canvas id="chartPlantComparison"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 sm:p-5">
+                            <div class="mb-3">
+                                <h3 class="text-sm font-bold text-navy">Metode Pemasukan: Transfer vs Cash</h3>
+                                <p class="text-xs text-slate-500">Proporsi sumber pemasukan dana donasi</p>
+                            </div>
+                            <div class="relative h-64 sm:h-72 w-full flex items-center justify-center">
+                                <canvas id="chartMetode"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 sm:p-5">
+                            <div class="mb-3">
+                                <h3 class="text-sm font-bold text-navy">Tren Pemasukan &amp; Penyaluran per Bulan</h3>
+                                <p class="text-xs text-slate-500">Akumulasi bulanan dan saldo bersih (Rp)</p>
+                            </div>
+                            <div class="relative h-64 sm:h-72 w-full">
+                                <canvas id="chartMonthlyTrend"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg border border-line shadow-card p-4 sm:p-5">
+                            <div class="mb-3">
+                                <h3 class="text-sm font-bold text-navy">Distribusi Penerima Bantuan per Plant</h3>
+                                <p class="text-xs text-slate-500">Total penerima bantuan berdasarkan cabang (orang)</p>
+                            </div>
+                            <div class="relative h-64 sm:h-72 w-full">
+                                <canvas id="chartPenerimaPlant"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Header Tabel Transaksi + Tombol Input -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                    <div>
+                        <h2 class="text-base font-bold text-navy">Buku Besar Pemasukan &amp; Penyaluran</h2>
+                        <p class="text-xs text-slate-500">Data terpisah antara dana masuk dan dana disalurkan</p>
+                    </div>
+                    <button onclick="requireAdmin(() => openTransaksiModal('pemasukan'))" class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-md text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Input Transaksi</span>
+                    </button>
+                </div>
+
+                <!-- Bagian 1: Pemasukan / Dana Masuk -->
+                <div class="bg-white rounded-lg border border-line shadow-card overflow-hidden">
+                    <div class="px-4 py-3.5 border-b border-line bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-fin-in"></span>
+                            <h3 class="text-sm font-bold text-navy">Bagian 1: Pemasukan / Dana Masuk</h3>
+                        </div>
+                        <span id="countPemasukan" class="text-xs font-medium text-slate-500">0 data</span>
+                    </div>
+                    <div class="overflow-x-auto scroll-thin">
+                        <table class="w-full text-left border-collapse min-w-[760px]">
+                            <thead>
+                                <tr class="bg-navy text-white text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-3 text-center font-semibold w-12">No</th>
+                                    <th class="py-3 px-3 font-semibold">Plant</th>
+                                    <th class="py-3 px-3 font-semibold">Bulan</th>
+                                    <th class="py-3 px-3 text-center font-semibold">Tahun</th>
+                                    <th class="py-3 px-3 text-right font-semibold">Dana Masuk (Rp)</th>
+                                    <th class="py-3 px-3 text-right font-semibold">Via Transfer (Rp)</th>
+                                    <th class="py-3 px-3 text-right font-semibold">Cash/Tunai (Rp)</th>
+                                    <th class="py-3 px-3 font-semibold">Keterangan</th>
+                                    <th id="thAksiPemasukan" class="hidden py-3 px-3 text-center font-semibold w-28">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPemasukan" class="divide-y divide-line text-xs sm:text-sm"></tbody>
+                            <tfoot id="tfootPemasukan" class="bg-slate-50 font-bold text-xs sm:text-sm border-t-2 border-line"></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bagian 2: Dana Keluar / Disalurkan -->
+                <div class="bg-white rounded-lg border border-line shadow-card overflow-hidden">
+                    <div class="px-4 py-3.5 border-b border-line bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-fin-out"></span>
+                            <h3 class="text-sm font-bold text-navy">Bagian 2: Dana Keluar / Disalurkan</h3>
+                        </div>
+                        <span id="countPenyaluran" class="text-xs font-medium text-slate-500">0 data</span>
+                    </div>
+                    <div class="overflow-x-auto scroll-thin">
+                        <table class="w-full text-left border-collapse min-w-[780px]">
+                            <thead>
+                                <tr class="bg-navy text-white text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-3 text-center font-semibold w-12">No</th>
+                                    <th class="py-3 px-3 font-semibold">Plant</th>
+                                    <th class="py-3 px-3 font-semibold">Bulan</th>
+                                    <th class="py-3 px-3 text-center font-semibold">Tahun</th>
+                                    <th class="py-3 px-3 text-center font-semibold">Tanggal Distribusi</th>
+                                    <th class="py-3 px-3 text-right font-semibold">Penerima Bantuan (org)</th>
+                                    <th class="py-3 px-3 text-right font-semibold">Dana Diserahkan (Rp)</th>
+                                    <th class="py-3 px-3 font-semibold">Keterangan</th>
+                                    <th id="thAksiPenyaluran" class="hidden py-3 px-3 text-center font-semibold w-28">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPenyaluran" class="divide-y divide-line text-xs sm:text-sm"></tbody>
+                            <tfoot id="tfootPenyaluran" class="bg-slate-50 font-bold text-xs sm:text-sm border-t-2 border-line"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SECTION 2: DATA PENERIMA BANTUAN ==================== -->
+            <section id="view-penerima" class="hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-navy">Data Penerima Bantuan</h2>
+                        <p class="text-xs text-slate-500">Daftar individu penerima bantuan donasi per Plant</p>
+                    </div>
+                    <button onclick="requireAdmin(() => openPenerimaModal())" class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-md text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Tambah Penerima</span>
+                    </button>
+                </div>
+
+                <!-- Summary + Search & Filter -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-lg border border-line shadow-card p-4 flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase text-slate-500">Total Penerima</div>
+                            <div id="sumPenerimaCount" class="text-lg font-bold num-cell text-navy mt-0.5">0 Orang</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[11px] font-semibold uppercase text-slate-500">Total Nominal Donasi</div>
+                            <div id="sumPenerimaNominal" class="text-lg font-bold num-cell text-fin-in mt-0.5">Rp 0</div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg border border-line shadow-card p-4 md:col-span-2 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                        <input type="text" id="searchPenerima" oninput="renderPenerimaTable()" placeholder="Cari berdasarkan Nama atau Keterangan..." class="flex-1 h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                        <select id="filterPenerimaPlant" onchange="renderPenerimaTable()" class="h-10 rounded-md border border-line px-3 text-sm bg-white focus:border-navy focus:outline-none sm:w-52">
+                            <option value="">Semua Plant</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg border border-line shadow-card overflow-hidden">
+                    <div class="overflow-x-auto scroll-thin">
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead>
+                                <tr class="bg-navy text-white text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-3 text-center font-semibold w-14">No</th>
+                                    <th class="py-3 px-4 font-semibold">Nama</th>
+                                    <th class="py-3 px-4 font-semibold">Plant</th>
+                                    <th class="py-3 px-4 text-right font-semibold">Jumlah Donasi (Rp)</th>
+                                    <th class="py-3 px-4 font-semibold">Keterangan</th>
+                                    <th id="thAksiPenerima" class="hidden py-3 px-3 text-center font-semibold w-28">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPenerima" class="divide-y divide-line text-xs sm:text-sm"></tbody>
+                            <tfoot id="tfootPenerima" class="bg-slate-50 font-bold text-xs sm:text-sm border-t-2 border-line"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SECTION 3: MASTER PLANT ==================== -->
+            <section id="view-plants" class="hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-navy">Master Plant / Cabang Perwakilan</h2>
+                        <p class="text-xs text-slate-500">Kelola daftar Plant yang digunakan pada seluruh filter dan formulir transaksi</p>
+                    </div>
+                    <button onclick="requireAdmin(() => openPlantModal())" class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-md text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Tambah Plant</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg border border-line shadow-card overflow-hidden">
+                    <div class="overflow-x-auto scroll-thin">
+                        <table class="w-full text-left border-collapse min-w-[540px]">
+                            <thead>
+                                <tr class="bg-navy text-white text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-3 text-center font-semibold w-14">No</th>
+                                    <th class="py-3 px-4 font-semibold">Nama Plant / Cabang</th>
+                                    <th class="py-3 px-4 text-center font-semibold">Total Transaksi</th>
+                                    <th class="py-3 px-4 text-center font-semibold">Total Penerima</th>
+                                    <th id="thAksiPlant" class="hidden py-3 px-4 text-center font-semibold w-32">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPlants" class="divide-y divide-line text-xs sm:text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SECTION 4: PANEL SUPER ADMIN ==================== -->
+            <section id="view-superadmin" class="hidden space-y-5">
+                <div>
+                    <h2 class="text-base font-bold text-navy">Panel Super Admin</h2>
+                    <p class="text-xs text-slate-500">Kontrol akun administrator, log aktivitas, dan pengaturan sistem</p>
+                </div>
+
+                <!-- Sub-Tabs -->
+                <div class="flex flex-wrap gap-2 border-b border-line pb-2">
+                    <button onclick="switchSATab('admins')" id="saTab-admins" class="px-4 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-navy text-white transition">Kelola Admin</button>
+                    <button onclick="switchSATab('logs')" id="saTab-logs" class="px-4 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-line hover:bg-slate-50 transition">Log Activity</button>
+                    <button onclick="switchSATab('settings')" id="saTab-settings" class="px-4 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-line hover:bg-slate-50 transition">Kontrol Aplikasi</button>
+                </div>
+
+                <!-- Tab A: Kelola Admin -->
+                <div id="saPanel-admins" class="space-y-4">
+                    <div class="flex justify-end">
+                        <button onclick="openAdminUserModal()" class="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>Tambah Akun Admin</span>
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-lg border border-line shadow-card overflow-hidden">
+                        <div class="overflow-x-auto scroll-thin">
+                            <table class="w-full text-left border-collapse min-w-[700px]">
+                                <thead>
+                                    <tr class="bg-navy text-white text-[11px] uppercase tracking-wider">
+                                        <th class="py-3 px-4 font-semibold">Nama Lengkap</th>
+                                        <th class="py-3 px-4 font-semibold">Username</th>
+                                        <th class="py-3 px-4 font-semibold">Role</th>
+                                        <th class="py-3 px-4 font-semibold">Status</th>
+                                        <th class="py-3 px-4 text-center font-semibold">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyAdminUsers" class="divide-y divide-line text-xs sm:text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab B: Log Activity -->
+                <div id="saPanel-logs" class="hidden space-y-4">
+                    <div class="bg-white rounded-lg border border-line shadow-card p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                        <input type="text" id="searchLog" oninput="renderLogsTable()" placeholder="Cari user, aksi, atau detail aktivitas..." class="flex-1 h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportLogsCSV()" class="px-3.5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-white border border-line hover:bg-slate-50 text-navy transition">Export Log (CSV)</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg border border-line shadow-card overflow-hidden">
+                        <div class="overflow-x-auto scroll-thin max-h-[480px]">
+                            <table class="w-full text-left border-collapse min-w-[700px]">
+                                <thead class="sticky top-0 z-10">
+                                    <tr class="bg-navy text-white text-[11px] uppercase tracking-wider">
+                                        <th class="py-3 px-4 font-semibold w-44">Waktu</th>
+                                        <th class="py-3 px-4 font-semibold">User</th>
+                                        <th class="py-3 px-4 font-semibold">Role</th>
+                                        <th class="py-3 px-4 font-semibold">Aksi</th>
+                                        <th class="py-3 px-4 font-semibold">Detail</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyLogs" class="divide-y divide-line text-xs sm:text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab C: Kontrol Aplikasi -->
+                <div id="saPanel-settings" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="bg-white rounded-lg border border-line shadow-card p-5 space-y-4">
+                        <h3 class="text-sm font-bold text-navy border-b border-line pb-2.5">Identitas Aplikasi</h3>
+                        <form onsubmit="saveAppSettings(event)" class="space-y-3.5">
+                            <div>
+                                <label for="settingAppTitle" class="block text-xs font-semibold text-slate-600 mb-1">Judul Aplikasi</label>
+                                <input type="text" id="settingAppTitle" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                            </div>
+                            <div>
+                                <label for="settingAppSubtitle" class="block text-xs font-semibold text-slate-600 mb-1">Subjudul / Nama Perusahaan</label>
+                                <input type="text" id="settingAppSubtitle" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                            </div>
+                            <button type="submit" class="px-4 py-2 min-h-[40px] rounded-md text-sm font-semibold bg-navy hover:bg-navy-hover text-white transition">Simpan Pengaturan</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white rounded-lg border border-line shadow-card p-5 space-y-4">
+                        <h3 class="text-sm font-bold text-navy border-b border-line pb-2.5">Statistik &amp; Manajemen Database</h3>
+                        <div id="dbHealthStats" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs"></div>
+                        <div class="pt-3 border-t border-line flex flex-wrap gap-2.5">
+                            <button onclick="backupDatabaseJSON()" class="px-3.5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white transition">Backup JSON</button>
+                            <label class="px-3.5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-white border border-line hover:bg-slate-50 text-navy transition cursor-pointer inline-flex items-center">
+                                <span>Restore JSON</span>
+                                <input type="file" accept=".json" onchange="restoreDatabaseJSON(event)" class="hidden">
+                            </label>
+                            <button onclick="openResetFactoryModal()" class="px-3.5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-white border border-red-200 hover:bg-red-50 text-fin-out transition">Reset Data Awal</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL DIAGNOSTIK KONEKSI ==================== -->
+    <div id="diagnosticModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-line">
+                <h3 class="text-base font-bold text-navy">Status &amp; Diagnostik Koneksi</h3>
+                <button onclick="closeModal('diagnosticModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <div id="diagnosticContent" class="space-y-3 text-xs sm:text-sm text-slate-700"></div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-line">
+                <button onclick="closeModal('diagnosticModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Tutup</button>
+                <button onclick="closeModal('diagnosticModal'); syncDatabase();" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Coba Hubungkan Ulang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LOGIN (ZERO PASSWORD HINTS) ==================== -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-sm p-6">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+                <div>
+                    <h3 class="text-base font-bold text-navy">Otorisasi Sistem</h3>
+                    <p class="text-xs text-slate-500">Masuk dengan kredensial akun Anda</p>
+                </div>
+                <button onclick="closeModal('loginModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form onsubmit="submitLogin(event)" class="space-y-4">
+                <div>
+                    <label for="loginUsername" class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+                    <input type="text" id="loginUsername" required autocomplete="username" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <p id="loginError" class="hidden text-xs font-semibold text-fin-out"></p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('loginModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL UBAH PASSWORD SENDIRI ==================== -->
+    <div id="changePassModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-sm p-6">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+                <h3 class="text-base font-bold text-navy">Ubah Password</h3>
+                <button onclick="closeModal('changePassModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form onsubmit="submitChangeOwnPassword(event)" class="space-y-3.5">
+                <div>
+                    <label for="oldPass" class="block text-xs font-semibold text-slate-600 mb-1">Password Lama</label>
+                    <input type="password" id="oldPass" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div>
+                    <label for="newPass" class="block text-xs font-semibold text-slate-600 mb-1">Password Baru (min. 6 karakter)</label>
+                    <input type="password" id="newPass" required minlength="6" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div>
+                    <label for="confirmPass" class="block text-xs font-semibold text-slate-600 mb-1">Konfirmasi Password Baru</label>
+                    <input type="password" id="confirmPass" required minlength="6" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <p id="changePassError" class="hidden text-xs font-semibold text-fin-out"></p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('changePassModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL INPUT TRANSAKSI (2 BAGIAN AUTO-DISABLE) ==================== -->
+    <div id="transaksiModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-line flex items-center justify-between shrink-0">
+                <h3 id="transaksiModalTitle" class="text-base font-bold text-navy">Input Transaksi Donasi</h3>
+                <button onclick="closeModal('transaksiModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form id="transaksiForm" onsubmit="submitTransaksiForm(event)" class="p-5 space-y-4 overflow-y-auto scroll-thin">
+                <input type="hidden" id="editTransaksiId">
+                <input type="hidden" id="activeTransaksiType" value="pemasukan">
+
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-md border border-line">
+                    <button type="button" id="btnTypePemasukan" onclick="setTransaksiType('pemasukan')" class="py-2 min-h-[40px] rounded text-xs sm:text-sm font-semibold bg-navy text-white transition">Input Data Pemasukan</button>
+                    <button type="button" id="btnTypePenyaluran" onclick="setTransaksiType('penyaluran')" class="py-2 min-h-[40px] rounded text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy transition">Input Data Penyaluran</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="trPlant" class="block text-xs font-semibold text-slate-600 mb-1">Plant *</label>
+                        <select id="trPlant" required class="w-full h-10 rounded-md border border-line px-3 text-sm bg-white focus:border-navy focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label for="trBulan" class="block text-xs font-semibold text-slate-600 mb-1">Bulan *</label>
+                        <select id="trBulan" required class="w-full h-10 rounded-md border border-line px-3 text-sm bg-white focus:border-navy focus:outline-none">
+                            <option value="Januari">Januari</option><option value="Februari">Februari</option><option value="Maret">Maret</option>
+                            <option value="April">April</option><option value="Mei">Mei</option><option value="Juni">Juni</option>
+                            <option value="Juli">Juli</option><option value="Agustus">Agustus</option><option value="September">September</option>
+                            <option value="Oktober">Oktober</option><option value="November">November</option><option value="Desember">Desember</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="trTahun" class="block text-xs font-semibold text-slate-600 mb-1">Tahun *</label>
+                        <input type="number" id="trTahun" required min="2020" max="2100" value="2027" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Panel Pemasukan -->
+                <div id="panelFormPemasukan" class="rounded-md border border-teal-200 bg-teal-50/40 p-4 space-y-3 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-fin-in">Bagian 1 — Data Pemasukan</span>
+                        <span id="badgeFormIn" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-fin-in text-white">Aktif</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="trTransfer" class="block text-xs font-semibold text-slate-600 mb-1">Via Transfer (Rp) *</label>
+                            <input type="number" id="trTransfer" min="0" value="0" oninput="calcDanaMasuk()" class="w-full h-10 rounded-md border border-line bg-white px-3 text-sm num-cell disabled:bg-slate-200 disabled:text-slate-400">
+                        </div>
+                        <div>
+                            <label for="trCash" class="block text-xs font-semibold text-slate-600 mb-1">Cash/Tunai (Rp) *</label>
+                            <input type="number" id="trCash" min="0" value="0" oninput="calcDanaMasuk()" class="w-full h-10 rounded-md border border-line bg-white px-3 text-sm num-cell disabled:bg-slate-200 disabled:text-slate-400">
+                        </div>
+                        <div>
+                            <label for="trDanaMasuk" class="block text-xs font-semibold text-fin-in mb-1">Dana Masuk (Otomatis)</label>
+                            <input type="number" id="trDanaMasuk" readonly class="w-full h-10 rounded-md border border-teal-200 bg-teal-50 px-3 text-sm font-bold num-cell text-fin-in disabled:bg-slate-200 disabled:text-slate-400 disabled:border-line">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Penyaluran -->
+                <div id="panelFormPenyaluran" class="rounded-md border border-line bg-slate-100 p-4 space-y-3 opacity-55 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-fin-out">Bagian 2 — Data Penyaluran</span>
+                        <span id="badgeFormOut" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-300 text-slate-600">Tidak Aktif</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="trTanggal" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Distribusi *</label>
+                            <input type="date" id="trTanggal" class="w-full h-10 rounded-md border border-line bg-white px-3 text-sm disabled:bg-slate-200 disabled:text-slate-400">
+                        </div>
+                        <div>
+                            <label for="trPenerima" class="block text-xs font-semibold text-slate-600 mb-1">Penerima Bantuan (org) *</label>
+                            <input type="number" id="trPenerima" min="0" class="w-full h-10 rounded-md border border-line bg-white px-3 text-sm num-cell disabled:bg-slate-200 disabled:text-slate-400">
+                        </div>
+                        <div>
+                            <label for="trDanaDiserahkan" class="block text-xs font-semibold text-slate-600 mb-1">Dana Diserahkan (Rp) *</label>
+                            <input type="number" id="trDanaDiserahkan" min="0" class="w-full h-10 rounded-md border border-line bg-white px-3 text-sm num-cell disabled:bg-slate-200 disabled:text-slate-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="trKeterangan" class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (Opsional)</label>
+                    <input type="text" id="trKeterangan" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-line">
+                    <button type="button" onclick="closeModal('transaksiModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PENERIMA BANTUAN ==================== -->
+    <div id="penerimaModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+                <h3 id="penerimaModalTitle" class="text-base font-bold text-navy">Tambah Penerima Bantuan</h3>
+                <button onclick="closeModal('penerimaModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form onsubmit="submitPenerimaForm(event)" class="p-5 space-y-3.5 overflow-y-auto scroll-thin">
+                <input type="hidden" id="editPenerimaId">
+                <div>
+                    <label for="penNama" class="block text-xs font-semibold text-slate-600 mb-1">Nama Penerima *</label>
+                    <input type="text" id="penNama" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div>
+                    <label for="penPlant" class="block text-xs font-semibold text-slate-600 mb-1">Plant *</label>
+                    <select id="penPlant" required class="w-full h-10 rounded-md border border-line px-3 text-sm bg-white focus:border-navy focus:outline-none"></select>
+                </div>
+                <div>
+                    <label for="penJumlah" class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Donasi (Rp) *</label>
+                    <input type="number" id="penJumlah" required min="0" class="w-full h-10 rounded-md border border-line px-3 text-sm num-cell focus:border-navy focus:outline-none">
+                </div>
+                <div>
+                    <label for="penKeterangan" class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
+                    <input type="text" id="penKeterangan" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-line">
+                    <button type="button" onclick="closeModal('penerimaModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL MASTER PLANT ==================== -->
+    <div id="plantModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-sm p-6">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+                <h3 id="plantModalTitle" class="text-base font-bold text-navy">Tambah Plant</h3>
+                <button onclick="closeModal('plantModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form onsubmit="submitPlantForm(event)" class="space-y-4">
+                <input type="hidden" id="editPlantId">
+                <input type="hidden" id="editPlantOldName">
+                <div>
+                    <label for="plantNameInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama Plant / Cabang *</label>
+                    <input type="text" id="plantNameInput" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <p id="plantEditNote" class="hidden text-xs text-slate-500">Mengubah nama Plant akan otomatis memperbarui referensi pada seluruh transaksi dan penerima bantuan terkait.</p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('plantModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KELOLA ADMIN USER ==================== -->
+    <div id="adminUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+                <h3 id="adminUserModalTitle" class="text-base font-bold text-navy">Tambah Akun Admin</h3>
+                <button onclick="closeModal('adminUserModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form onsubmit="submitAdminUserForm(event)" class="p-5 space-y-3.5 overflow-y-auto scroll-thin">
+                <input type="hidden" id="editUserId">
+                <div>
+                    <label for="uFullName" class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+                    <input type="text" id="uFullName" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div>
+                    <label for="uUsername" class="block text-xs font-semibold text-slate-600 mb-1">Username *</label>
+                    <input type="text" id="uUsername" required class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div id="uPasswordGroup">
+                    <label for="uPassword" class="block text-xs font-semibold text-slate-600 mb-1">Password (min. 6 karakter) *</label>
+                    <input type="password" id="uPassword" minlength="6" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="uRole" class="block text-xs font-semibold text-slate-600 mb-1">Role *</label>
+                        <select id="uRole" required class="w-full h-10 rounded-md border border-line px-3 text-sm bg-white focus:border-navy focus:outline-none">
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">Super Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="uStatus" class="block text-xs font-semibold text-slate-600 mb-1">Status *</label>
+                        <select id="uStatus" required class="w-full h-10 rounded-md border border-line px-3 text-sm bg-white focus:border-navy focus:outline-none">
+                            <option value="true">Aktif</option>
+                            <option value="false">Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+                <p id="adminUserError" class="hidden text-xs font-semibold text-fin-out"></p>
+                <div class="flex justify-end gap-2 pt-3 border-t border-line">
+                    <button type="button" onclick="closeModal('adminUserModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-5 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL RESET PASSWORD ADMIN ==================== -->
+    <div id="resetUserPassModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-sm p-6">
+            <h3 class="text-base font-bold text-navy mb-1">Reset Password Akun</h3>
+            <p id="resetUserPassLabel" class="text-xs text-slate-500 mb-4"></p>
+            <form onsubmit="submitResetUserPassword(event)" class="space-y-4">
+                <input type="hidden" id="resetPassUserId">
+                <div>
+                    <label for="resetPassNew" class="block text-xs font-semibold text-slate-600 mb-1">Password Baru (min. 6 karakter) *</label>
+                    <input type="password" id="resetPassNew" required minlength="6" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-navy focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('resetUserPassModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="submit" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold bg-navy hover:bg-navy-hover text-white">Reset Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI UNIVERSAL ==================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-line shadow-xl w-full max-w-sm p-6">
+            <h3 id="confirmTitle" class="text-base font-bold text-navy mb-2">Konfirmasi</h3>
+            <p id="confirmMessage" class="text-xs sm:text-sm text-slate-600 mb-4"></p>
+            <div id="confirmTypedWrap" class="hidden mb-4">
+                <label class="block text-xs font-semibold text-fin-out mb-1">Ketik <span class="font-mono font-bold">RESET</span> untuk melanjutkan:</label>
+                <input type="text" id="confirmTypedInput" class="w-full h-10 rounded-md border border-line px-3 text-sm focus:border-fin-out focus:outline-none">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('confirmModal')" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Batal</button>
+                <button id="confirmActionBtn" class="px-4 py-2 min-h-[40px] rounded-md text-xs font-semibold text-white bg-fin-out hover:bg-red-800">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-xs sm:max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        // ==================== SUPABASE & LOCAL STORAGE STATE ====================
+        let supabaseClient = null;
+        let isOnlineMode = false;
+        let connectionDiagnostic = {
+            status: 'local',
+            reason: 'Konfigurasi SUPABASE_URL dan SUPABASE_ANON_KEY belum diisi.',
+            urlUsed: ''
+        };
+
+        const LOCAL_KEYS = {
+            PLANTS: 'gss_ki_v4_plants',
+            TRANSAKSI: 'gss_ki_v4_transaksi',
+            PENERIMA: 'gss_ki_v4_penerima',
+            ADMINS: 'gss_ki_v4_admins',
+            LOGS: 'gss_ki_v4_logs',
+            SETTINGS: 'gss_ki_v4_settings'
+        };
+
+        const MONTH_ORDER = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        const SEED_PLANTS = [
+            'Assembling', 'Hydraulic', 'Foundry', 'Fabrikasi Cilincing', 'Main Office', 'KBN', 'Cibitung'
+        ];
+
+        const SEED_TRANSAKSI = [
+            // Pemasukan Januari 2027
+            { tipe: 'pemasukan', plant: 'Assembling', bulan: 'Januari', tahun: 2027, dana_masuk: 1000000, via_transfer: 400000, cash_tunai: 600000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            { tipe: 'pemasukan', plant: 'Hydraulic', bulan: 'Januari', tahun: 2027, dana_masuk: 800000, via_transfer: 500000, cash_tunai: 300000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            { tipe: 'pemasukan', plant: 'Foundry', bulan: 'Januari', tahun: 2027, dana_masuk: 900000, via_transfer: 300000, cash_tunai: 600000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            { tipe: 'pemasukan', plant: 'Fabrikasi Cilincing', bulan: 'Januari', tahun: 2027, dana_masuk: 1000000, via_transfer: 500000, cash_tunai: 500000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            { tipe: 'pemasukan', plant: 'Main Office', bulan: 'Januari', tahun: 2027, dana_masuk: 200000, via_transfer: 150000, cash_tunai: 50000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            { tipe: 'pemasukan', plant: 'KBN', bulan: 'Januari', tahun: 2027, dana_masuk: 1000000, via_transfer: 600000, cash_tunai: 400000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            { tipe: 'pemasukan', plant: 'Cibitung', bulan: 'Januari', tahun: 2027, dana_masuk: 1200000, via_transfer: 500000, cash_tunai: 700000, tanggal_distribusi: '', penerima_bantuan: 0, dana_diserahkan: 0, keterangan: '' },
+            // Penyaluran 15/01/2027
+            { tipe: 'penyaluran', plant: 'Assembling', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 5, dana_diserahkan: 1500000, keterangan: '' },
+            { tipe: 'penyaluran', plant: 'Hydraulic', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 6, dana_diserahkan: 1800000, keterangan: '' },
+            { tipe: 'penyaluran', plant: 'Foundry', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 8, dana_diserahkan: 2400000, keterangan: '' },
+            { tipe: 'penyaluran', plant: 'Fabrikasi Cilincing', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 7, dana_diserahkan: 2100000, keterangan: '' },
+            { tipe: 'penyaluran', plant: 'Main Office', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 4, dana_diserahkan: 1200000, keterangan: '' },
+            { tipe: 'penyaluran', plant: 'KBN', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 5, dana_diserahkan: 1500000, keterangan: '' },
+            { tipe: 'penyaluran', plant: 'Cibitung', bulan: 'Januari', tahun: 2027, dana_masuk: 0, via_transfer: 0, cash_tunai: 0, tanggal_distribusi: '2027-01-15', penerima_bantuan: 6, dana_diserahkan: 1800000, keterangan: '' }
+        ];
+
+        const SEED_PENERIMA = [
+            { nama: 'Budi Santoso', plant: 'Assembling', jumlah_donasi: 300000, keterangan: 'Bantuan pendidikan anak - Jan 2027' },
+            { nama: 'Siti Rahmawati', plant: 'Hydraulic', jumlah_donasi: 300000, keterangan: 'Bantuan kesehatan keluarga - Jan 2027' },
+            { nama: 'Agus Setiawan', plant: 'Foundry', jumlah_donasi: 300000, keterangan: 'Santunan musibah - Jan 2027' },
+            { nama: 'Dewi Lestari', plant: 'Fabrikasi Cilincing', jumlah_donasi: 300000, keterangan: 'Bantuan sembako - Jan 2027' },
+            { nama: 'Hendra Wijaya', plant: 'Cibitung', jumlah_donasi: 300000, keterangan: 'Bantuan rawat inap - Jan 2027' }
+        ];
+
+        // In-Memory State (mapped directly to Supabase column names)
+        let plantsData = [];        // [{ id, name }]
+        let transaksiData = [];     // [{ id, tipe, plant, bulan, tahun, dana_masuk, via_transfer, cash_tunai, tanggal_distribusi, penerima_bantuan, dana_diserahkan, keterangan }]
+        let penerimaData = [];      // [{ id, nama, plant, jumlah_donasi, keterangan }]
+        let adminsData = [];        // [{ id, username, name, role, password_hash, active }]
+        let logsData = [];          // [{ id, timestamp, username, role, action, detail }]
+        let appSettings = { app_title: 'Donasi GSS - Komatsu Indonesia', app_subtitle: 'Komatsu Indonesia' };
+
+        let filteredPemasukan = [];
+        let filteredPenyaluran = [];
+        let currentUser = null;
+        let currentSection = 'dashboard';
+
+        let chartPlantComparison = null;
+        let chartMetode = null;
+        let chartMonthlyTrend = null;
+        let chartPenerimaPlant = null;
+
+        // ==================== PURE-JS SHA-256 (WORKS ON HTTP, HTTPS, FILE://) ====================
+        function sha256(ascii) {
+            function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+            const mathPow = Math.pow, maxWord = mathPow(2, 32), lenProp = 'length';
+            let i, j, result = '', words = [], asciiBitLength = ascii[lenProp] * 8;
+            let hash = sha256.h = sha256.h || [];
+            const k = sha256.k = sha256.k || [];
+            let primeCounter = k[lenProp], isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while (ascii[lenProp] % 64 - 56) ascii += '\x00';
+            for (i = 0; i < ascii[lenProp]; i++) {
+                j = ascii.charCodeAt(i);
+                if (j >> 8) return '';
+                words[i >> 2] |= j << ((3 - i) % 4) * 8;
+            }
+            words[words[lenProp]] = ((asciiBitLength / maxWord) | 0);
+            words[words[lenProp]] = (asciiBitLength);
+            for (j = 0; j < words[lenProp];) {
+                const w = words.slice(j, j += 16), oldHash = hash;
+                hash = hash.slice(0, 8);
+                for (i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+                    const temp1 = hash[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash = [(temp1 + temp2) | 0].concat(hash);
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (i = 0; i < 8; i++) {
+                for (j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        // ==================== LOADING OVERLAY ====================
+        function showLoading(msg = 'Memuat data...') {
+            document.getElementById('loadingText').textContent = msg;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        // ==================== INITIALIZATION & SUPABASE CONNECTION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        async function initApp() {
+            showLoading('Menghubungkan ke database...');
+            try {
+                const cfg = window.APP_CONFIG || {};
+                const cleanUrl = String(cfg.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+                const cleanKey = String(cfg.SUPABASE_ANON_KEY || '').trim();
+
+                const isPlaceholder = !cleanUrl || !cleanKey
+                    || cleanUrl.includes('ISI_PROJECT_URL')
+                    || cleanKey.includes('ISI_ANON_KEY');
+
+                if (isPlaceholder) {
+                    setConnectionStatus(false, 'SUPABASE_URL atau SUPABASE_ANON_KEY masih berisi placeholder default. Ganti kedua nilai tersebut di bagian atas file index.html.', cleanUrl);
+                    await loadLocalData();
+                } else if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                    setConnectionStatus(false, 'Library Supabase JS SDK gagal dimuat dari CDN. Periksa koneksi internet atau matikan ad-blocker.', cleanUrl);
+                    await loadLocalData();
+                } else {
+                    supabaseClient = window.supabase.createClient(cleanUrl, cleanKey);
+                    // Test connection against plants table
+                    const { error } = await supabaseClient.from('plants').select('id').limit(1);
+                    if (error) {
+                        supabaseClient = null;
+                        setConnectionStatus(false, `Error Supabase: ${error.message} (Code: ${error.code || 'N/A'})`, cleanUrl);
+                        await loadLocalData();
+                    } else {
+                        setConnectionStatus(true, 'Terhubung langsung ke database online Supabase.', cleanUrl);
+                        await loadSupabaseData();
+                    }
+                }
+
+                applyAppSettingsUI();
+                renderAllDataViews();
+                updateAuthUI();
+            } catch (err) {
+                supabaseClient = null;
+                setConnectionStatus(false, `Gagal terhubung ke Supabase: ${err.message || err}`, (window.APP_CONFIG && window.APP_CONFIG.SUPABASE_URL) || '');
+                await loadLocalData();
+                applyAppSettingsUI();
+                renderAllDataViews();
+                updateAuthUI();
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function setConnectionStatus(online, reason, urlUsed = '') {
+            isOnlineMode = online;
+            connectionDiagnostic = { status: online ? 'online' : 'local', reason, urlUsed };
+
+            const hBadge = document.getElementById('headerConnBadge');
+            const hDot = document.getElementById('headerConnDot');
+            const hText = document.getElementById('headerConnText');
+            const sBadge = document.getElementById('sidebarConnBadge');
+            const sDot = document.getElementById('sidebarConnDot');
+            const sText = document.getElementById('sidebarConnText');
+
+            if (online) {
+                hBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition';
+                hDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                hText.textContent = 'Online • Supabase';
+
+                sBadge.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 transition text-left';
+                sDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+                sText.textContent = 'Online • Supabase';
+            } else {
+                hBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition';
+                hDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                hText.textContent = 'Mode Lokal (Demo)';
+
+                sBadge.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition text-left';
+                sDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+                sText.textContent = 'Mode Lokal (Demo)';
+            }
+        }
+
+        function openDiagnosticModal() {
+            const box = document.getElementById('diagnosticContent');
+            if (isOnlineMode) {
+                box.innerHTML = `
+                    <div class="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        Status: Online • Terhubung ke Supabase
+                    </div>
+                    <p>Seluruh perubahan data (Pemasukan, Penyaluran, Penerima Bantuan, Master Plant, Admin, dan Log) langsung tersimpan dan tersinkronisasi secara real-time di database Supabase.</p>
+                    <div class="p-2.5 rounded bg-slate-50 border border-line font-mono text-[11px] break-all text-slate-600">
+                        URL: ${escapeHTML(connectionDiagnostic.urlUsed)}
+                    </div>
+                `;
+            } else {
+                box.innerHTML = `
+                    <div class="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-semibold flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        Status: Mode Lokal (Demo / localStorage)
+                    </div>
+                    <div>
+                        <div class="font-semibold text-navy mb-1">Alasan / Pesan Diagnostik:</div>
+                        <div class="p-2.5 rounded bg-red-50 border border-red-200 text-fin-out font-mono text-xs break-words">
+                            ${escapeHTML(connectionDiagnostic.reason)}
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-600 space-y-1">
+                        <div class="font-semibold text-navy">Langkah Perbaikan Cepat:</div>
+                        <p>1. Pastikan <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> di bagian atas <code>index.html</code> sudah diganti dengan Project URL &amp; anon public key dari Supabase.</p>
+                        <p>2. Pastikan ke-6 tabel (<code>plants, transaksi, penerima, admins, activity_logs, app_settings</code>) sudah dibuat di SQL Editor.</p>
+                        <p>3. Pastikan Row Level Security (RLS) sudah dinonaktifkan pada ke-6 tabel tersebut.</p>
+                    </div>
+                `;
+            }
+            document.getElementById('diagnosticModal').classList.remove('hidden');
+        }
+
+        async function syncDatabase() {
+            showLoading('Menyinkronkan data...');
+            try {
+                if (isOnlineMode && supabaseClient) {
+                    await loadSupabaseData();
+                    applyAppSettingsUI();
+                    renderAllDataViews();
+                    showToast('Data berhasil disinkronkan dari Supabase.', 'success');
+                } else {
+                    await initApp();
+                    showToast(isOnlineMode ? 'Berhasil terhubung ke Supabase!' : 'Data dimuat ulang (Mode Lokal).', isOnlineMode ? 'success' : 'info');
+                }
+            } catch (err) {
+                showToast('Gagal sinkronisasi: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // ==================== LOAD & SEED: SUPABASE ====================
+        async function loadSupabaseData() {
+            const [pRes, tRes, bRes, aRes, lRes, sRes] = await Promise.all([
+                supabaseClient.from('plants').select('*').order('id', { ascending: true }),
+                supabaseClient.from('transaksi').select('*').order('id', { ascending: true }),
+                supabaseClient.from('penerima').select('*').order('id', { ascending: true }),
+                supabaseClient.from('admins').select('*').order('id', { ascending: true }),
+                supabaseClient.from('activity_logs').select('*').order('id', { ascending: false }).limit(300),
+                supabaseClient.from('app_settings').select('*')
+            ]);
+
+            if (pRes.error) throw pRes.error;
+            if (tRes.error) throw tRes.error;
+            if (bRes.error) throw bRes.error;
+            if (aRes.error) throw aRes.error;
+            if (lRes.error) throw lRes.error;
+            if (sRes.error) throw sRes.error;
+
+            let needReload = false;
+
+            // Auto-seed Plants
+            if (!pRes.data || pRes.data.length === 0) {
+                await supabaseClient.from('plants').insert(SEED_PLANTS.map(name => ({ name })));
+                needReload = true;
+            }
+            // Auto-seed Admins
+            if (!aRes.data || aRes.data.length === 0) {
+                await supabaseClient.from('admins').insert([
+                    { username: 'superadmin', name: 'Super Admin GSS', role: 'superadmin', password_hash: sha256('superadmin123'), active: true },
+                    { username: 'admin', name: 'Admin Operasional', role: 'admin', password_hash: sha256('admin123'), active: true }
+                ]);
+                needReload = true;
+            }
+            // Auto-seed Transaksi
+            if (!tRes.data || tRes.data.length === 0) {
+                await supabaseClient.from('transaksi').insert(SEED_TRANSAKSI);
+                needReload = true;
+            }
+            // Auto-seed Penerima
+            if (!bRes.data || bRes.data.length === 0) {
+                await supabaseClient.from('penerima').insert(SEED_PENERIMA);
+                needReload = true;
+            }
+            // Auto-seed Settings
+            if (!sRes.data || sRes.data.length === 0) {
+                await supabaseClient.from('app_settings').upsert([
+                    { key: 'app_title', value: 'Donasi GSS - Komatsu Indonesia' },
+                    { key: 'app_subtitle', value: 'Komatsu Indonesia' }
+                ]);
+                needReload = true;
+            }
+
+            if (needReload) {
+                return await loadSupabaseData();
+            }
+
+            plantsData = pRes.data || [];
+            transaksiData = tRes.data || [];
+            penerimaData = bRes.data || [];
+            adminsData = aRes.data || [];
+            logsData = lRes.data || [];
+            appSettings = { app_title: 'Donasi GSS - Komatsu Indonesia', app_subtitle: 'Komatsu Indonesia' };
+            (sRes.data || []).forEach(row => { appSettings[row.key] = row.value; });
+        }
+
+        // ==================== LOAD & SEED: LOCAL STORAGE ====================
+        async function loadLocalData() {
+            const safeGet = (key) => {
+                try {
+                    const raw = localStorage.getItem(key);
+                    return raw ? JSON.parse(raw) : null;
+                } catch { return null; }
+            };
+
+            plantsData = safeGet(LOCAL_KEYS.PLANTS);
+            if (!plantsData || !plantsData.length) {
+                plantsData = SEED_PLANTS.map((name, i) => ({ id: i + 1, name }));
+            }
+
+            transaksiData = safeGet(LOCAL_KEYS.TRANSAKSI);
+            if (!transaksiData) {
+                transaksiData = SEED_TRANSAKSI.map((t, i) => ({ id: i + 1, ...t }));
+            }
+
+            penerimaData = safeGet(LOCAL_KEYS.PENERIMA);
+            if (!penerimaData) {
+                penerimaData = SEED_PENERIMA.map((b, i) => ({ id: i + 1, ...b }));
+            }
+
+            adminsData = safeGet(LOCAL_KEYS.ADMINS);
+            if (!adminsData || !adminsData.length) {
+                adminsData = [
+                    { id: 1, username: 'superadmin', name: 'Super Admin GSS', role: 'superadmin', password_hash: sha256('superadmin123'), active: true },
+                    { id: 2, username: 'admin', name: 'Admin Operasional', role: 'admin', password_hash: sha256('admin123'), active: true }
+                ];
+            }
+
+            logsData = safeGet(LOCAL_KEYS.LOGS) || [];
+            appSettings = safeGet(LOCAL_KEYS.SETTINGS) || { app_title: 'Donasi GSS - Komatsu Indonesia', app_subtitle: 'Komatsu Indonesia' };
+
+            persistLocalAll();
+        }
+
+        function persistLocalAll() {
+            try {
+                localStorage.setItem(LOCAL_KEYS.PLANTS, JSON.stringify(plantsData));
+                localStorage.setItem(LOCAL_KEYS.TRANSAKSI, JSON.stringify(transaksiData));
+                localStorage.setItem(LOCAL_KEYS.PENERIMA, JSON.stringify(penerimaData));
+                localStorage.setItem(LOCAL_KEYS.ADMINS, JSON.stringify(adminsData));
+                localStorage.setItem(LOCAL_KEYS.LOGS, JSON.stringify(logsData));
+                localStorage.setItem(LOCAL_KEYS.SETTINGS, JSON.stringify(appSettings));
+            } catch (e) {
+                showToast('Gagal menyimpan ke localStorage: ' + e.message, 'error');
+            }
+        }
+
+        async function handleSaveAll() {
+            if (!currentUser) return;
+            showLoading('Menyimpan perubahan...');
+            try {
+                if (isOnlineMode && supabaseClient) {
+                    await addLog('SAVE_DATA', 'Sinkronisasi dan verifikasi penyimpanan ke Supabase');
+                    await loadSupabaseData();
+                    renderAllDataViews();
+                    showToast('Seluruh data tersimpan & sinkron dengan Supabase.', 'success');
+                } else {
+                    await addLog('SAVE_DATA', 'Menyimpan seluruh perubahan ke penyimpanan lokal');
+                    persistLocalAll();
+                    showToast('Seluruh perubahan tersimpan di Mode Lokal.', 'success');
+                }
+            } catch (err) {
+                showToast('Gagal menyimpan: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function addLog(action, detail, overrideUser = null) {
+            const actor = overrideUser || currentUser || { username: 'system', role: 'viewer' };
+            const entry = {
+                timestamp: new Date().toISOString(),
+                username: actor.username,
+                role: actor.role,
+                action,
+                detail
+            };
+            try {
+                if (isOnlineMode && supabaseClient) {
+                    const { data } = await supabaseClient.from('activity_logs').insert([entry]).select();
+                    if (data && data[0]) logsData.unshift(data[0]);
+                } else {
+                    logsData.unshift({ id: Date.now() + Math.floor(Math.random() * 1000), ...entry });
+                    if (logsData.length > 300) logsData.length = 300;
+                    localStorage.setItem(LOCAL_KEYS.LOGS, JSON.stringify(logsData));
+                }
+            } catch (e) { /* non-blocking log error */ }
+        }
+
+        // ==================== FORMATTERS & HELPERS ====================
+        function formatRupiah(val) {
+            const n = Number(val || 0);
+            return (n < 0 ? '-Rp ' : 'Rp ') + Math.abs(n).toLocaleString('id-ID');
+        }
+
+        function formatDateID(iso) {
+            if (!iso) return '-';
+            const p = String(iso).slice(0, 10).split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function formatTimestampID(iso) {
+            if (!iso) return '-';
+            try {
+                return new Date(iso).toLocaleString('id-ID', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+            } catch { return iso; }
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function toggleSidebar(open) {
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            sb.classList.toggle('-translate-x-full', !open);
+            bd.classList.toggle('hidden', !open);
+        }
+
+        function toggleMobileFilters() {
+            const grid = document.getElementById('filterGrid');
+            const btn = document.getElementById('btnToggleMobileFilter');
+            const isHidden = grid.classList.contains('hidden');
+            grid.classList.toggle('hidden', !isHidden);
+            grid.classList.toggle('grid', isHidden);
+            btn.textContent = isHidden ? 'Sembunyikan Filter' : 'Tampilkan Filter';
+        }
+
+        // ==================== NAVIGATION ====================
+        const SECTION_TITLES = {
+            dashboard: 'Dashboard Keuangan & Kontrol Transaksi Donasi',
+            penerima: 'Data Penerima Bantuan Donasi',
+            plants: 'Master Plant / Cabang Perwakilan',
+            superadmin: 'Panel Super Admin — Kontrol Sistem'
+        };
+
+        function switchSection(section) {
+            if (section === 'superadmin' && (!currentUser || currentUser.role !== 'superadmin')) {
+                showToast('Akses ditolak. Menu khusus Super Admin.', 'error');
+                return;
+            }
+            currentSection = section;
+            ['dashboard', 'penerima', 'plants', 'superadmin'].forEach(s => {
+                const viewEl = document.getElementById(`view-${s}`);
+                const navEl = document.getElementById(`nav-${s}`);
+                if (viewEl) viewEl.classList.toggle('hidden', s !== section);
+                if (navEl) {
+                    navEl.className = `w-full flex items-center gap-3 px-4 py-2.5 min-h-[42px] text-sm font-medium transition text-left ${s === section ? 'nav-item-active' : 'nav-item-inactive'}`;
+                }
+            });
+            document.getElementById('topPageSubtitle').textContent = SECTION_TITLES[section] || '';
+            if (section === 'dashboard') renderCharts();
+            if (section === 'penerima') renderPenerimaTable();
+            if (section === 'plants') renderPlantsTable();
+            if (section === 'superadmin') renderSuperAdminViews();
+            toggleSidebar(false);
+        }
+
+        // ==================== AUTHENTICATION ====================
+        function openLoginModal() {
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('loginUsername').focus(), 80);
+        }
+
+        async function submitLogin(e) {
+            e.preventDefault();
+            showLoading('Memverifikasi akun...');
+            try {
+                const uname = document.getElementById('loginUsername').value.trim();
+                const pass = document.getElementById('loginPassword').value;
+                const errEl = document.getElementById('loginError');
+
+                const user = adminsData.find(u => u.username.toLowerCase() === uname.toLowerCase());
+                const hash = sha256(pass);
+
+                if (!user || user.password_hash !== hash) {
+                    errEl.textContent = 'Username atau password tidak valid.';
+                    errEl.classList.remove('hidden');
+                    await addLog('LOGIN_GAGAL', `Percobaan login gagal untuk username "${uname}"`, { username: uname || 'unknown', role: 'guest' });
+                    return;
+                }
+                if (!user.active) {
+                    errEl.textContent = 'Akun ini dinonaktifkan. Hubungi Super Admin.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                currentUser = { id: user.id, username: user.username, name: user.name, role: user.role };
+                await addLog('LOGIN', `Berhasil masuk sebagai ${user.role.toUpperCase()}`);
+                closeModal('loginModal');
+                updateAuthUI();
+                renderAllDataViews();
+                showToast(`Selamat datang, ${user.name}.`, 'success');
+            } catch (err) {
+                showToast('Terjadi kesalahan saat login: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function logoutUser() {
+            if (!currentUser) return;
+            await addLog('LOGOUT', `Keluar dari sistem (${currentUser.username})`);
+            currentUser = null;
+            if (currentSection === 'superadmin') switchSection('dashboard');
+            updateAuthUI();
+            renderAllDataViews();
+            showToast('Anda telah keluar dari sistem.', 'info');
+        }
+
+        function requireAdmin(callback) {
+            if (!currentUser) {
+                showToast('Silakan Login Admin terlebih dahulu untuk mengubah data.', 'warning');
+                openLoginModal();
+                return;
+            }
+            callback();
+        }
+
+        function updateAuthUI() {
+            const isLogged = !!currentUser;
+            const isSA = isLogged && currentUser.role === 'superadmin';
+
+            document.getElementById('btnOpenLogin').classList.toggle('hidden', isLogged);
+            document.getElementById('btnLogout').classList.toggle('hidden', !isLogged);
+            document.getElementById('btnChangeOwnPass').classList.toggle('hidden', !isLogged);
+            document.getElementById('btnSave').classList.toggle('hidden', !isLogged);
+            document.getElementById('superAdminNavGroup').classList.toggle('hidden', !isSA);
+
+            const roleBadge = document.getElementById('sidebarRoleBadge');
+            const userNameEl = document.getElementById('sidebarUserName');
+            if (isSA) {
+                roleBadge.textContent = 'Super Admin';
+                roleBadge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-gold text-navy uppercase';
+                userNameEl.textContent = currentUser.name;
+            } else if (isLogged) {
+                roleBadge.textContent = 'Admin';
+                roleBadge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-fin-in text-white uppercase';
+                userNameEl.textContent = currentUser.name;
+            } else {
+                roleBadge.textContent = 'Viewer';
+                roleBadge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-700 text-slate-200 uppercase';
+                userNameEl.textContent = 'Mode Lihat (Read-Only)';
+            }
+
+            ['thAksiPemasukan', 'thAksiPenyaluran', 'thAksiPenerima', 'thAksiPlant'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', !isLogged);
+            });
+        }
+
+        function openChangePasswordModal() {
+            if (!currentUser) return;
+            document.getElementById('oldPass').value = '';
+            document.getElementById('newPass').value = '';
+            document.getElementById('confirmPass').value = '';
+            document.getElementById('changePassError').classList.add('hidden');
+            document.getElementById('changePassModal').classList.remove('hidden');
+        }
+
+        async function submitChangeOwnPassword(e) {
+            e.preventDefault();
+            showLoading('Memperbarui password...');
+            try {
+                const oldP = document.getElementById('oldPass').value;
+                const newP = document.getElementById('newPass').value;
+                const confP = document.getElementById('confirmPass').value;
+                const errEl = document.getElementById('changePassError');
+
+                const user = adminsData.find(u => u.id === currentUser.id);
+                if (!user || user.password_hash !== sha256(oldP)) {
+                    errEl.textContent = 'Password lama tidak sesuai.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (newP !== confP) {
+                    errEl.textContent = 'Konfirmasi password baru tidak cocok.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                const newHash = sha256(newP);
+                if (isOnlineMode && supabaseClient) {
+                    const { error } = await supabaseClient.from('admins').update({ password_hash: newHash }).eq('id', user.id);
+                    if (error) throw error;
+                }
+                user.password_hash = newHash;
+                if (!isOnlineMode) persistLocalAll();
+                await addLog('UBAH_PASSWORD', `User "${user.username}" memperbarui password`);
+                closeModal('changePassModal');
+                showToast('Password berhasil diperbarui.', 'success');
+            } catch (err) {
+                showToast('Gagal mengubah password: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // ==================== DROPDOWNS & FILTERS ====================
+        function populateAllDropdowns() {
+            const plantOpts = plantsData.map(p => `<option value="${escapeHTML(p.name)}">${escapeHTML(p.name)}</option>`).join('');
+            const setSelect = (id, firstOpt, optsHTML) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = firstOpt + optsHTML;
+                if ([...el.options].some(o => o.value === prev)) el.value = prev;
+            };
+
+            setSelect('filterPlant', '<option value="">Semua Plant</option>', plantOpts);
+            setSelect('filterPenerimaPlant', '<option value="">Semua Plant</option>', plantOpts);
+            setSelect('trPlant', '', plantOpts);
+            setSelect('penPlant', '', plantOpts);
+
+            const years = [...new Set([2026, 2027, 2028, ...transaksiData.map(t => Number(t.tahun))])].sort((a, b) => a - b);
+            setSelect('filterTahun', '<option value="">Semua Tahun</option>', years.map(y => `<option value="${y}">${y}</option>`).join(''));
+
+            const dates = [...new Set(transaksiData.filter(t => t.tipe === 'penyaluran' && t.tanggal_distribusi).map(t => t.tanggal_distribusi))].sort();
+            setSelect('filterTanggal', '<option value="">Semua Tanggal</option>', dates.map(d => `<option value="${d}">${formatDateID(d)}</option>`).join(''));
+        }
+
+        function applyFilters() {
+            const bulan = document.getElementById('filterBulan').value;
+            const tahun = document.getElementById('filterTahun').value;
+            const plant = document.getElementById('filterPlant').value;
+            const trf = document.getElementById('filterTransfer').value;
+            const cash = document.getElementById('filterCash').value;
+            const tgl = document.getElementById('filterTanggal').value;
+
+            filteredPemasukan = transaksiData.filter(t => {
+                if (t.tipe !== 'pemasukan') return false;
+                if (bulan && t.bulan !== bulan) return false;
+                if (tahun && String(t.tahun) !== String(tahun)) return false;
+                if (plant && t.plant !== plant) return false;
+                if (trf === 'gt0' && !(Number(t.via_transfer) > 0)) return false;
+                if (trf === 'eq0' && !(Number(t.via_transfer) === 0)) return false;
+                if (cash === 'gt0' && !(Number(t.cash_tunai) > 0)) return false;
+                if (cash === 'eq0' && !(Number(t.cash_tunai) === 0)) return false;
+                return true;
+            });
+
+            filteredPenyaluran = transaksiData.filter(t => {
+                if (t.tipe !== 'penyaluran') return false;
+                if (bulan && t.bulan !== bulan) return false;
+                if (tahun && String(t.tahun) !== String(tahun)) return false;
+                if (plant && t.plant !== plant) return false;
+                if (tgl && t.tanggal_distribusi !== tgl) return false;
+                return true;
+            });
+
+            updateKPIs();
+            renderTransaksiTables();
+            renderCharts();
+        }
+
+        function resetFilters() {
+            ['filterBulan', 'filterTahun', 'filterPlant', 'filterTransfer', 'filterCash', 'filterTanggal'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            applyFilters();
+            showToast('Filter telah direset.', 'info');
+        }
+
+        function renderAllDataViews() {
+            populateAllDropdowns();
+            applyFilters();
+            renderPenerimaTable();
+            renderPlantsTable();
+            if (currentUser && currentUser.role === 'superadmin') renderSuperAdminViews();
+        }
+
+        // ==================== KPI & 4 CHARTS ====================
+        function updateKPIs() {
+            const allIn = transaksiData.filter(t => t.tipe === 'pemasukan').reduce((s, t) => s + Number(t.dana_masuk), 0);
+            const allOut = transaksiData.filter(t => t.tipe === 'penyaluran').reduce((s, t) => s + Number(t.dana_diserahkan), 0);
+            const saldoTotal = allIn - allOut;
+
+            const fIn = filteredPemasukan.reduce((s, t) => s + Number(t.dana_masuk), 0);
+            const fTrf = filteredPemasukan.reduce((s, t) => s + Number(t.via_transfer), 0);
+            const fCash = filteredPemasukan.reduce((s, t) => s + Number(t.cash_tunai), 0);
+            const fOut = filteredPenyaluran.reduce((s, t) => s + Number(t.dana_diserahkan), 0);
+            const fPen = filteredPenyaluran.reduce((s, t) => s + Number(t.penerima_bantuan), 0);
+            const saldoBulanan = fIn - fOut;
+
+            const elTotal = document.getElementById('kpiSaldoTotal');
+            elTotal.textContent = formatRupiah(saldoTotal);
+            elTotal.className = `mt-2 text-lg sm:text-xl font-bold num-cell ${saldoTotal < 0 ? 'text-fin-out' : 'text-fin-in'}`;
+
+            const elBulanan = document.getElementById('kpiSaldoBulanan');
+            elBulanan.textContent = formatRupiah(saldoBulanan);
+            elBulanan.className = `mt-2 text-lg sm:text-xl font-bold num-cell ${saldoBulanan < 0 ? 'text-fin-out' : 'text-navy'}`;
+
+            const b = document.getElementById('filterBulan').value;
+            const y = document.getElementById('filterTahun').value;
+            document.getElementById('kpiSaldoPeriode').textContent = (b || y) ? `${b || 'Semua Bulan'} ${y || ''}`.trim() : 'Semua Periode';
+
+            document.getElementById('kpiDanaMasuk').textContent = formatRupiah(fIn);
+            document.getElementById('kpiMasukDetail').textContent = `Trf: ${formatRupiah(fTrf)} | Cash: ${formatRupiah(fCash)}`;
+            document.getElementById('kpiDanaDisalurkan').textContent = formatRupiah(fOut);
+            document.getElementById('kpiPenerima').textContent = `${fPen.toLocaleString('id-ID')} Org`;
+        }
+
+        function renderCharts() {
+            const plantMap = {};
+            filteredPemasukan.forEach(t => {
+                if (!plantMap[t.plant]) plantMap[t.plant] = { in: 0, out: 0, pen: 0 };
+                plantMap[t.plant].in += Number(t.dana_masuk);
+            });
+            filteredPenyaluran.forEach(t => {
+                if (!plantMap[t.plant]) plantMap[t.plant] = { in: 0, out: 0, pen: 0 };
+                plantMap[t.plant].out += Number(t.dana_diserahkan);
+                plantMap[t.plant].pen += Number(t.penerima_bantuan);
+            });
+            const pLabels = Object.keys(plantMap);
+            const pIn = pLabels.map(p => plantMap[p].in);
+            const pOut = pLabels.map(p => plantMap[p].out);
+            const pPen = pLabels.map(p => plantMap[p].pen);
+
+            const fTrf = filteredPemasukan.reduce((s, t) => s + Number(t.via_transfer), 0);
+            const fCash = filteredPemasukan.reduce((s, t) => s + Number(t.cash_tunai), 0);
+
+            const mMap = {};
+            filteredPemasukan.forEach(t => {
+                if (!mMap[t.bulan]) mMap[t.bulan] = { in: 0, out: 0 };
+                mMap[t.bulan].in += Number(t.dana_masuk);
+            });
+            filteredPenyaluran.forEach(t => {
+                if (!mMap[t.bulan]) mMap[t.bulan] = { in: 0, out: 0 };
+                mMap[t.bulan].out += Number(t.dana_diserahkan);
+            });
+            const mLabels = MONTH_ORDER.filter(m => mMap[m]);
+            const mIn = mLabels.map(m => mMap[m].in);
+            const mOut = mLabels.map(m => mMap[m].out);
+            const mSaldo = mLabels.map(m => mMap[m].in - mMap[m].out);
+
+            const moneyTick = v => 'Rp ' + (Math.abs(v) >= 1000000 ? (v / 1000000) + ' Jt' : v.toLocaleString('id-ID'));
+
+            if (chartPlantComparison) chartPlantComparison.destroy();
+            chartPlantComparison = new Chart(document.getElementById('chartPlantComparison'), {
+                type: 'bar',
+                data: {
+                    labels: pLabels,
+                    datasets: [
+                        { label: 'Pemasukan', data: pIn, backgroundColor: '#0F766E', borderRadius: 3 },
+                        { label: 'Penyaluran', data: pOut, backgroundColor: '#B91C1C', borderRadius: 3 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${formatRupiah(c.raw)}` } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: moneyTick } } }
+                }
+            });
+
+            if (chartMetode) chartMetode.destroy();
+            const totMet = fTrf + fCash;
+            chartMetode = new Chart(document.getElementById('chartMetode'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Via Transfer', 'Cash / Tunai'],
+                    datasets: [{ data: [fTrf, fCash], backgroundColor: ['#1D4ED8', '#B45309'], borderWidth: 2, borderColor: '#FFFFFF' }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { label: c => `${c.label}: ${formatRupiah(c.raw)} (${totMet > 0 ? ((c.raw / totMet) * 100).toFixed(1) : 0}%)` } }
+                    }
+                }
+            });
+
+            if (chartMonthlyTrend) chartMonthlyTrend.destroy();
+            chartMonthlyTrend = new Chart(document.getElementById('chartMonthlyTrend'), {
+                type: 'bar',
+                data: {
+                    labels: mLabels,
+                    datasets: [
+                        { type: 'bar', label: 'Pemasukan', data: mIn, backgroundColor: '#0F766E', borderRadius: 3, order: 2 },
+                        { type: 'bar', label: 'Penyaluran', data: mOut, backgroundColor: '#B91C1C', borderRadius: 3, order: 3 },
+                        { type: 'line', label: 'Saldo Bersih', data: mSaldo, borderColor: '#0F2342', backgroundColor: '#0F2342', borderWidth: 2.5, pointRadius: 4, tension: 0.2, order: 1 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${formatRupiah(c.raw)}` } } },
+                    scales: { y: { ticks: { callback: moneyTick } } }
+                }
+            });
+
+            if (chartPenerimaPlant) chartPenerimaPlant.destroy();
+            chartPenerimaPlant = new Chart(document.getElementById('chartPenerimaPlant'), {
+                type: 'bar',
+                data: {
+                    labels: pLabels,
+                    datasets: [{ label: 'Penerima Bantuan (org)', data: pPen, backgroundColor: '#0F2342', borderRadius: 3 }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw} Orang` } } },
+                    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+        }
+
+        // ==================== TRANSAKSI TABLES & CRUD ====================
+        function renderTransaksiTables() {
+            const isLogged = !!currentUser;
+
+            // Bagian 1: Pemasukan
+            const tbodyIn = document.getElementById('tbodyPemasukan');
+            const tfootIn = document.getElementById('tfootPemasukan');
+            document.getElementById('countPemasukan').textContent = `${filteredPemasukan.length} data`;
+
+            if (filteredPemasukan.length === 0) {
+                tbodyIn.innerHTML = `<tr><td colspan="${isLogged ? 9 : 8}" class="py-8 text-center text-slate-500">Tidak ada data pemasukan yang sesuai filter.</td></tr>`;
+                tfootIn.innerHTML = '';
+            } else {
+                let sIn = 0, sTrf = 0, sCash = 0;
+                tbodyIn.innerHTML = filteredPemasukan.map((r, i) => {
+                    sIn += Number(r.dana_masuk); sTrf += Number(r.via_transfer); sCash += Number(r.cash_tunai);
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-3 text-center text-slate-500">${i + 1}</td>
+                            <td class="py-2.5 px-3 font-semibold text-[#111827] whitespace-nowrap">${escapeHTML(r.plant)}</td>
+                            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHTML(r.bulan)}</td>
+                            <td class="py-2.5 px-3 text-center">${r.tahun}</td>
+                            <td class="py-2.5 px-3 text-right font-semibold text-fin-in num-cell whitespace-nowrap">${formatRupiah(r.dana_masuk)}</td>
+                            <td class="py-2.5 px-3 text-right num-cell whitespace-nowrap">${formatRupiah(r.via_transfer)}</td>
+                            <td class="py-2.5 px-3 text-right num-cell whitespace-nowrap">${formatRupiah(r.cash_tunai)}</td>
+                            <td class="py-2.5 px-3 text-xs text-slate-500 max-w-[200px] truncate" title="${escapeHTML(r.keterangan)}">${escapeHTML(r.keterangan) || '-'}</td>
+                            ${isLogged ? `
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                <button onclick="openEditTransaksi(${r.id})" class="text-xs font-semibold text-navy hover:underline mr-2">Edit</button>
+                                <button onclick="confirmDeleteTransaksi(${r.id})" class="text-xs font-semibold text-fin-out hover:underline">Hapus</button>
+                            </td>` : ''}
+                        </tr>`;
+                }).join('');
+                tfootIn.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-3 px-3 text-right text-xs uppercase text-navy">TOTAL PEMASUKAN</td>
+                        <td class="py-3 px-3 text-right text-fin-in num-cell whitespace-nowrap">${formatRupiah(sIn)}</td>
+                        <td class="py-3 px-3 text-right num-cell whitespace-nowrap">${formatRupiah(sTrf)}</td>
+                        <td class="py-3 px-3 text-right num-cell whitespace-nowrap">${formatRupiah(sCash)}</td>
+                        <td></td>${isLogged ? '<td></td>' : ''}
+                    </tr>`;
+            }
+
+            // Bagian 2: Penyaluran
+            const tbodyOut = document.getElementById('tbodyPenyaluran');
+            const tfootOut = document.getElementById('tfootPenyaluran');
+            document.getElementById('countPenyaluran').textContent = `${filteredPenyaluran.length} data`;
+
+            if (filteredPenyaluran.length === 0) {
+                tbodyOut.innerHTML = `<tr><td colspan="${isLogged ? 9 : 8}" class="py-8 text-center text-slate-500">Tidak ada data penyaluran yang sesuai filter.</td></tr>`;
+                tfootOut.innerHTML = '';
+            } else {
+                let sPen = 0, sOut = 0;
+                tbodyOut.innerHTML = filteredPenyaluran.map((r, i) => {
+                    sPen += Number(r.penerima_bantuan); sOut += Number(r.dana_diserahkan);
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-3 text-center text-slate-500">${i + 1}</td>
+                            <td class="py-2.5 px-3 font-semibold text-[#111827] whitespace-nowrap">${escapeHTML(r.plant)}</td>
+                            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHTML(r.bulan)}</td>
+                            <td class="py-2.5 px-3 text-center">${r.tahun}</td>
+                            <td class="py-2.5 px-3 text-center num-cell whitespace-nowrap">${formatDateID(r.tanggal_distribusi)}</td>
+                            <td class="py-2.5 px-3 text-right num-cell whitespace-nowrap">${r.penerima_bantuan} org</td>
+                            <td class="py-2.5 px-3 text-right font-semibold text-fin-out num-cell whitespace-nowrap">${formatRupiah(r.dana_diserahkan)}</td>
+                            <td class="py-2.5 px-3 text-xs text-slate-500 max-w-[200px] truncate" title="${escapeHTML(r.keterangan)}">${escapeHTML(r.keterangan) || '-'}</td>
+                            ${isLogged ? `
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                <button onclick="openEditTransaksi(${r.id})" class="text-xs font-semibold text-navy hover:underline mr-2">Edit</button>
+                                <button onclick="confirmDeleteTransaksi(${r.id})" class="text-xs font-semibold text-fin-out hover:underline">Hapus</button>
+                            </td>` : ''}
+                        </tr>`;
+                }).join('');
+                tfootOut.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-3 px-3 text-right text-xs uppercase text-navy">TOTAL PENYALURAN</td>
+                        <td class="py-3 px-3 text-right num-cell whitespace-nowrap">${sPen} org</td>
+                        <td class="py-3 px-3 text-right text-fin-out num-cell whitespace-nowrap">${formatRupiah(sOut)}</td>
+                        <td></td>${isLogged ? '<td></td>' : ''}
+                    </tr>`;
+            }
+        }
+
+        function setTransaksiType(tipe) {
+            document.getElementById('activeTransaksiType').value = tipe;
+            const isIn = tipe === 'pemasukan';
+
+            document.getElementById('btnTypePemasukan').className = isIn
+                ? 'py-2 min-h-[40px] rounded text-xs sm:text-sm font-semibold bg-navy text-white transition'
+                : 'py-2 min-h-[40px] rounded text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy transition';
+            document.getElementById('btnTypePenyaluran').className = !isIn
+                ? 'py-2 min-h-[40px] rounded text-xs sm:text-sm font-semibold bg-navy text-white transition'
+                : 'py-2 min-h-[40px] rounded text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy transition';
+
+            const pIn = document.getElementById('panelFormPemasukan');
+            const pOut = document.getElementById('panelFormPenyaluran');
+            const bIn = document.getElementById('badgeFormIn');
+            const bOut = document.getElementById('badgeFormOut');
+
+            const inFields = ['trTransfer', 'trCash', 'trDanaMasuk'].map(id => document.getElementById(id));
+            const outFields = ['trTanggal', 'trPenerima', 'trDanaDiserahkan'].map(id => document.getElementById(id));
+
+            if (isIn) {
+                pIn.className = 'rounded-md border border-teal-200 bg-teal-50/40 p-4 space-y-3 transition';
+                bIn.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-fin-in text-white';
+                bIn.textContent = 'Aktif';
+                inFields.forEach(f => { f.disabled = false; });
+                document.getElementById('trTransfer').required = true;
+                document.getElementById('trCash').required = true;
+                if (document.getElementById('trTransfer').value === '') document.getElementById('trTransfer').value = 0;
+                if (document.getElementById('trCash').value === '') document.getElementById('trCash').value = 0;
+                calcDanaMasuk();
+
+                pOut.className = 'rounded-md border border-line bg-slate-100 p-4 space-y-3 opacity-55 transition';
+                bOut.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-300 text-slate-600';
+                bOut.textContent = 'Tidak Aktif';
+                outFields.forEach(f => { f.disabled = true; f.required = false; f.value = ''; });
+            } else {
+                pOut.className = 'rounded-md border border-red-200 bg-red-50/30 p-4 space-y-3 transition';
+                bOut.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-fin-out text-white';
+                bOut.textContent = 'Aktif';
+                outFields.forEach(f => { f.disabled = false; f.required = true; });
+                if (document.getElementById('trPenerima').value === '') document.getElementById('trPenerima').value = 0;
+                if (document.getElementById('trDanaDiserahkan').value === '') document.getElementById('trDanaDiserahkan').value = 0;
+
+                pIn.className = 'rounded-md border border-line bg-slate-100 p-4 space-y-3 opacity-55 transition';
+                bIn.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-300 text-slate-600';
+                bIn.textContent = 'Tidak Aktif';
+                inFields.forEach(f => { f.disabled = true; f.required = false; f.value = ''; });
+            }
+        }
+
+        function calcDanaMasuk() {
+            const trf = Number(document.getElementById('trTransfer').value) || 0;
+            const cash = Number(document.getElementById('trCash').value) || 0;
+            document.getElementById('trDanaMasuk').value = trf + cash;
+        }
+
+        function openTransaksiModal(defaultType = 'pemasukan') {
+            document.getElementById('transaksiModalTitle').textContent = 'Input Transaksi Donasi';
+            document.getElementById('editTransaksiId').value = '';
+            document.getElementById('transaksiForm').reset();
+            document.getElementById('trTahun').value = 2027;
+            setTransaksiType(defaultType);
+            document.getElementById('transaksiModal').classList.remove('hidden');
+        }
+
+        function openEditTransaksi(id) {
+            const r = transaksiData.find(t => t.id === id);
+            if (!r) return;
+            document.getElementById('transaksiModalTitle').textContent = 'Edit Transaksi Donasi';
+            document.getElementById('editTransaksiId').value = r.id;
+            document.getElementById('trPlant').value = r.plant;
+            document.getElementById('trBulan').value = r.bulan;
+            document.getElementById('trTahun').value = r.tahun;
+            document.getElementById('trKeterangan').value = r.keterangan || '';
+            setTransaksiType(r.tipe);
+            if (r.tipe === 'pemasukan') {
+                document.getElementById('trTransfer').value = r.via_transfer;
+                document.getElementById('trCash').value = r.cash_tunai;
+                document.getElementById('trDanaMasuk').value = r.dana_masuk;
+            } else {
+                document.getElementById('trTanggal').value = r.tanggal_distribusi;
+                document.getElementById('trPenerima').value = r.penerima_bantuan;
+                document.getElementById('trDanaDiserahkan').value = r.dana_diserahkan;
+            }
+            document.getElementById('transaksiModal').classList.remove('hidden');
+        }
+
+        async function submitTransaksiForm(e) {
+            e.preventDefault();
+            showLoading('Menyimpan transaksi...');
+            try {
+                const editId = document.getElementById('editTransaksiId').value;
+                const tipe = document.getElementById('activeTransaksiType').value;
+                const via_transfer = tipe === 'pemasukan' ? (Number(document.getElementById('trTransfer').value) || 0) : 0;
+                const cash_tunai = tipe === 'pemasukan' ? (Number(document.getElementById('trCash').value) || 0) : 0;
+
+                const payload = {
+                    tipe,
+                    plant: document.getElementById('trPlant').value,
+                    bulan: document.getElementById('trBulan').value,
+                    tahun: Number(document.getElementById('trTahun').value),
+                    dana_masuk: tipe === 'pemasukan' ? (via_transfer + cash_tunai) : 0,
+                    via_transfer,
+                    cash_tunai,
+                    tanggal_distribusi: tipe === 'penyaluran' ? document.getElementById('trTanggal').value : '',
+                    penerima_bantuan: tipe === 'penyaluran' ? (Number(document.getElementById('trPenerima').value) || 0) : 0,
+                    dana_diserahkan: tipe === 'penyaluran' ? (Number(document.getElementById('trDanaDiserahkan').value) || 0) : 0,
+                    keterangan: document.getElementById('trKeterangan').value.trim()
+                };
+
+                if (editId) {
+                    const numId = Number(editId);
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('transaksi').update(payload).eq('id', numId);
+                        if (error) throw error;
+                    }
+                    const idx = transaksiData.findIndex(t => t.id === numId);
+                    if (idx !== -1) transaksiData[idx] = { id: numId, ...payload };
+                    await addLog('EDIT_TRANSAKSI', `Edit ${tipe} Plant ${payload.plant} (${payload.bulan} ${payload.tahun})`);
+                } else {
+                    if (isOnlineMode && supabaseClient) {
+                        const { data, error } = await supabaseClient.from('transaksi').insert([payload]).select();
+                        if (error) throw error;
+                        if (data && data[0]) transaksiData.push(data[0]);
+                    } else {
+                        const nextId = transaksiData.length ? Math.max(...transaksiData.map(t => t.id)) + 1 : 1;
+                        transaksiData.push({ id: nextId, ...payload });
+                    }
+                    await addLog('TAMBAH_TRANSAKSI', `Tambah ${tipe} Plant ${payload.plant} (${payload.bulan} ${payload.tahun})`);
+                }
+
+                if (!isOnlineMode) persistLocalAll();
+                closeModal('transaksiModal');
+                renderAllDataViews();
+                showToast('Data transaksi berhasil disimpan.', 'success');
+            } catch (err) {
+                showToast('Gagal menyimpan transaksi: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function confirmDeleteTransaksi(id) {
+            const r = transaksiData.find(t => t.id === id);
+            if (!r) return;
+            openConfirmModal('Hapus Transaksi', `Hapus data ${r.tipe} untuk Plant "${r.plant}" (${r.bulan} ${r.tahun})?`, false, async () => {
+                showLoading('Menghapus transaksi...');
+                try {
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('transaksi').delete().eq('id', id);
+                        if (error) throw error;
+                    }
+                    transaksiData = transaksiData.filter(t => t.id !== id);
+                    if (!isOnlineMode) persistLocalAll();
+                    await addLog('HAPUS_TRANSAKSI', `Hapus ${r.tipe} Plant ${r.plant} (${r.bulan} ${r.tahun})`);
+                    renderAllDataViews();
+                    showToast('Transaksi berhasil dihapus.', 'info');
+                } catch (err) {
+                    showToast('Gagal menghapus transaksi: ' + err.message, 'error');
+                } finally {
+                    hideLoading();
+                }
+            });
+        }
+
+        // ==================== DATA PENERIMA BANTUAN CRUD ====================
+        function renderPenerimaTable() {
+            const q = (document.getElementById('searchPenerima').value || '').toLowerCase();
+            const fPlant = document.getElementById('filterPenerimaPlant').value;
+            const isLogged = !!currentUser;
+
+            const list = penerimaData.filter(b => {
+                if (fPlant && b.plant !== fPlant) return false;
+                if (q && !b.nama.toLowerCase().includes(q) && !(b.keterangan || '').toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            const totalNom = list.reduce((s, b) => s + Number(b.jumlah_donasi), 0);
+            document.getElementById('sumPenerimaCount').textContent = `${list.length} Orang`;
+            document.getElementById('sumPenerimaNominal').textContent = formatRupiah(totalNom);
+
+            const tbody = document.getElementById('tbodyPenerima');
+            const tfoot = document.getElementById('tfootPenerima');
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isLogged ? 6 : 5}" class="py-8 text-center text-slate-500">Tidak ada data penerima bantuan.</td></tr>`;
+                tfoot.innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = list.map((b, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 text-center text-slate-500">${i + 1}</td>
+                    <td class="py-2.5 px-4 font-semibold text-[#111827] whitespace-nowrap">${escapeHTML(b.nama)}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap">${escapeHTML(b.plant)}</td>
+                    <td class="py-2.5 px-4 text-right font-semibold text-navy num-cell whitespace-nowrap">${formatRupiah(b.jumlah_donasi)}</td>
+                    <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHTML(b.keterangan) || '-'}</td>
+                    ${isLogged ? `
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                        <button onclick="openPenerimaModal(${b.id})" class="text-xs font-semibold text-navy hover:underline mr-2">Edit</button>
+                        <button onclick="confirmDeletePenerima(${b.id})" class="text-xs font-semibold text-fin-out hover:underline">Hapus</button>
+                    </td>` : ''}
+                </tr>
+            `).join('');
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="3" class="py-3 px-4 text-right text-xs uppercase text-navy">TOTAL DONASI PENERIMA</td>
+                    <td class="py-3 px-4 text-right text-fin-in num-cell whitespace-nowrap">${formatRupiah(totalNom)}</td>
+                    <td></td>${isLogged ? '<td></td>' : ''}
+                </tr>
+            `;
+        }
+
+        function openPenerimaModal(id = null) {
+            document.getElementById('editPenerimaId').value = id || '';
+            if (id) {
+                const b = penerimaData.find(x => x.id === id);
+                if (!b) return;
+                document.getElementById('penerimaModalTitle').textContent = 'Edit Penerima Bantuan';
+                document.getElementById('penNama').value = b.nama;
+                document.getElementById('penPlant').value = b.plant;
+                document.getElementById('penJumlah').value = b.jumlah_donasi;
+                document.getElementById('penKeterangan').value = b.keterangan || '';
+            } else {
+                document.getElementById('penerimaModalTitle').textContent = 'Tambah Penerima Bantuan';
+                document.getElementById('penNama').value = '';
+                document.getElementById('penJumlah').value = 0;
+                document.getElementById('penKeterangan').value = '';
+            }
+            document.getElementById('penerimaModal').classList.remove('hidden');
+        }
+
+        async function submitPenerimaForm(e) {
+            e.preventDefault();
+            showLoading('Menyimpan data penerima...');
+            try {
+                const editId = document.getElementById('editPenerimaId').value;
+                const payload = {
+                    nama: document.getElementById('penNama').value.trim(),
+                    plant: document.getElementById('penPlant').value,
+                    jumlah_donasi: Number(document.getElementById('penJumlah').value) || 0,
+                    keterangan: document.getElementById('penKeterangan').value.trim()
+                };
+
+                if (editId) {
+                    const numId = Number(editId);
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('penerima').update(payload).eq('id', numId);
+                        if (error) throw error;
+                    }
+                    const idx = penerimaData.findIndex(b => b.id === numId);
+                    if (idx !== -1) penerimaData[idx] = { id: numId, ...payload };
+                    await addLog('EDIT_PENERIMA', `Edit penerima "${payload.nama}" (${payload.plant})`);
+                } else {
+                    if (isOnlineMode && supabaseClient) {
+                        const { data, error } = await supabaseClient.from('penerima').insert([payload]).select();
+                        if (error) throw error;
+                        if (data && data[0]) penerimaData.push(data[0]);
+                    } else {
+                        const nextId = penerimaData.length ? Math.max(...penerimaData.map(b => b.id)) + 1 : 1;
+                        penerimaData.push({ id: nextId, ...payload });
+                    }
+                    await addLog('TAMBAH_PENERIMA', `Tambah penerima "${payload.nama}" (${payload.plant})`);
+                }
+
+                if (!isOnlineMode) persistLocalAll();
+                closeModal('penerimaModal');
+                renderPenerimaTable();
+                renderPlantsTable();
+                showToast('Data penerima bantuan disimpan.', 'success');
+            } catch (err) {
+                showToast('Gagal menyimpan penerima: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function confirmDeletePenerima(id) {
+            const b = penerimaData.find(x => x.id === id);
+            if (!b) return;
+            openConfirmModal('Hapus Penerima Bantuan', `Hapus data penerima "${b.nama}" dari Plant ${b.plant}?`, false, async () => {
+                showLoading('Menghapus penerima...');
+                try {
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('penerima').delete().eq('id', id);
+                        if (error) throw error;
+                    }
+                    penerimaData = penerimaData.filter(x => x.id !== id);
+                    if (!isOnlineMode) persistLocalAll();
+                    await addLog('HAPUS_PENERIMA', `Hapus penerima "${b.nama}" (${b.plant})`);
+                    renderPenerimaTable();
+                    renderPlantsTable();
+                    showToast('Data penerima dihapus.', 'info');
+                } catch (err) {
+                    showToast('Gagal menghapus penerima: ' + err.message, 'error');
+                } finally {
+                    hideLoading();
+                }
+            });
+        }
+
+        // ==================== MASTER PLANT CRUD ====================
+        function renderPlantsTable() {
+            const isLogged = !!currentUser;
+            const tbody = document.getElementById('tbodyPlants');
+            if (plantsData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isLogged ? 5 : 4}" class="py-8 text-center text-slate-500">Belum ada data Plant.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = plantsData.map((p, i) => {
+                const txCount = transaksiData.filter(t => t.plant === p.name).length;
+                const benCount = penerimaData.filter(b => b.plant === p.name).length;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 text-center text-slate-500">${i + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold text-[#111827]">${escapeHTML(p.name)}</td>
+                        <td class="py-2.5 px-4 text-center num-cell">${txCount}</td>
+                        <td class="py-2.5 px-4 text-center num-cell">${benCount}</td>
+                        ${isLogged ? `
+                        <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                            <button onclick="openPlantModal(${p.id})" class="text-xs font-semibold text-navy hover:underline mr-2.5">Edit</button>
+                            <button onclick="confirmDeletePlant(${p.id})" class="text-xs font-semibold text-fin-out hover:underline">Hapus</button>
+                        </td>` : ''}
+                    </tr>`;
+            }).join('');
+        }
+
+        function openPlantModal(id = null) {
+            const plantObj = id ? plantsData.find(p => p.id === id) : null;
+            document.getElementById('editPlantId').value = plantObj ? plantObj.id : '';
+            document.getElementById('editPlantOldName').value = plantObj ? plantObj.name : '';
+            document.getElementById('plantNameInput').value = plantObj ? plantObj.name : '';
+            document.getElementById('plantModalTitle').textContent = plantObj ? 'Edit Nama Plant' : 'Tambah Plant Baru';
+            document.getElementById('plantEditNote').classList.toggle('hidden', !plantObj);
+            document.getElementById('plantModal').classList.remove('hidden');
+        }
+
+        async function submitPlantForm(e) {
+            e.preventDefault();
+            showLoading('Menyimpan Master Plant...');
+            try {
+                const editId = document.getElementById('editPlantId').value;
+                const oldName = document.getElementById('editPlantOldName').value;
+                const newName = document.getElementById('plantNameInput').value.trim();
+                if (!newName) return;
+
+                if (plantsData.some(p => p.name.toLowerCase() === newName.toLowerCase() && String(p.id) !== String(editId))) {
+                    showToast('Nama Plant sudah terdaftar.', 'warning');
+                    return;
+                }
+
+                if (editId) {
+                    const numId = Number(editId);
+                    if (isOnlineMode && supabaseClient) {
+                        const { error: e1 } = await supabaseClient.from('plants').update({ name: newName }).eq('id', numId);
+                        if (e1) throw e1;
+                        await supabaseClient.from('transaksi').update({ plant: newName }).eq('plant', oldName);
+                        await supabaseClient.from('penerima').update({ plant: newName }).eq('plant', oldName);
+                    }
+                    const pObj = plantsData.find(p => p.id === numId);
+                    if (pObj) pObj.name = newName;
+                    transaksiData.forEach(t => { if (t.plant === oldName) t.plant = newName; });
+                    penerimaData.forEach(b => { if (b.plant === oldName) b.plant = newName; });
+                    await addLog('EDIT_PLANT', `Ubah nama Plant "${oldName}" menjadi "${newName}"`);
+                } else {
+                    if (isOnlineMode && supabaseClient) {
+                        const { data, error } = await supabaseClient.from('plants').insert([{ name: newName }]).select();
+                        if (error) throw error;
+                        if (data && data[0]) plantsData.push(data[0]);
+                    } else {
+                        const nextId = plantsData.length ? Math.max(...plantsData.map(p => p.id)) + 1 : 1;
+                        plantsData.push({ id: nextId, name: newName });
+                    }
+                    await addLog('TAMBAH_PLANT', `Tambah Plant baru "${newName}"`);
+                }
+
+                if (!isOnlineMode) persistLocalAll();
+                closeModal('plantModal');
+                renderAllDataViews();
+                showToast('Master Plant berhasil diperbarui.', 'success');
+            } catch (err) {
+                showToast('Gagal menyimpan Plant: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function confirmDeletePlant(id) {
+            const p = plantsData.find(x => x.id === id);
+            if (!p) return;
+            openConfirmModal('Hapus Plant', `Hapus Plant "${p.name}" dari daftar Master Plant?`, false, async () => {
+                showLoading('Menghapus Plant...');
+                try {
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('plants').delete().eq('id', id);
+                        if (error) throw error;
+                    }
+                    plantsData = plantsData.filter(x => x.id !== id);
+                    if (!isOnlineMode) persistLocalAll();
+                    await addLog('HAPUS_PLANT', `Hapus Plant "${p.name}"`);
+                    renderAllDataViews();
+                    showToast(`Plant "${p.name}" dihapus.`, 'info');
+                } catch (err) {
+                    showToast('Gagal menghapus Plant: ' + err.message, 'error');
+                } finally {
+                    hideLoading();
+                }
+            });
+        }
+
+        // ==================== PANEL SUPER ADMIN ====================
+        function switchSATab(tab) {
+            ['admins', 'logs', 'settings'].forEach(t => {
+                document.getElementById(`saPanel-${t}`).classList.toggle('hidden', t !== tab);
+                document.getElementById(`saTab-${t}`).className = t === tab
+                    ? 'px-4 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-navy text-white transition'
+                    : 'px-4 py-2 min-h-[40px] rounded-md text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-line hover:bg-slate-50 transition';
+            });
+            renderSuperAdminViews();
+        }
+
+        function renderSuperAdminViews() {
+            renderAdminUsersTable();
+            renderLogsTable();
+            renderAppSettingsPanel();
+        }
+
+        function renderAdminUsersTable() {
+            const tbody = document.getElementById('tbodyAdminUsers');
+            tbody.innerHTML = adminsData.map(u => {
+                const isSelf = currentUser && u.id === currentUser.id;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 font-semibold text-[#111827]">${escapeHTML(u.name)} ${isSelf ? '<span class="text-[10px] text-gold font-bold">(Anda)</span>' : ''}</td>
+                        <td class="py-2.5 px-4 font-mono text-xs">${escapeHTML(u.username)}</td>
+                        <td class="py-2.5 px-4">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${u.role === 'superadmin' ? 'bg-gold-soft text-amber-900 border border-gold-border' : 'bg-slate-100 text-navy border border-line'}">
+                                ${u.role === 'superadmin' ? 'Super Admin' : 'Admin'}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${u.active ? 'bg-teal-50 text-fin-in' : 'bg-red-50 text-fin-out'}">
+                                ${u.active ? 'Aktif' : 'Nonaktif'}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-4 text-center whitespace-nowrap space-x-2">
+                            <button onclick="openAdminUserModal(${u.id})" class="text-xs font-semibold text-navy hover:underline">Edit</button>
+                            <button onclick="openResetUserPassModal(${u.id})" class="text-xs font-semibold text-fin-trf hover:underline">Reset Pass</button>
+                            ${!isSelf ? `
+                                <button onclick="toggleUserStatus(${u.id})" class="text-xs font-semibold text-amber-700 hover:underline">${u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                                <button onclick="confirmDeleteUser(${u.id})" class="text-xs font-semibold text-fin-out hover:underline">Hapus</button>
+                            ` : ''}
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function openAdminUserModal(id = null) {
+            document.getElementById('adminUserError').classList.add('hidden');
+            document.getElementById('editUserId').value = id || '';
+            const passGroup = document.getElementById('uPasswordGroup');
+            const passInput = document.getElementById('uPassword');
+
+            if (id) {
+                const u = adminsData.find(x => x.id === id);
+                if (!u) return;
+                document.getElementById('adminUserModalTitle').textContent = 'Edit Akun Admin';
+                document.getElementById('uFullName').value = u.name;
+                document.getElementById('uUsername').value = u.username;
+                document.getElementById('uRole').value = u.role;
+                document.getElementById('uStatus').value = String(!!u.active);
+                passGroup.classList.add('hidden');
+                passInput.required = false;
+            } else {
+                document.getElementById('adminUserModalTitle').textContent = 'Tambah Akun Admin';
+                document.getElementById('uFullName').value = '';
+                document.getElementById('uUsername').value = '';
+                document.getElementById('uPassword').value = '';
+                document.getElementById('uRole').value = 'admin';
+                document.getElementById('uStatus').value = 'true';
+                passGroup.classList.remove('hidden');
+                passInput.required = true;
+            }
+            document.getElementById('adminUserModal').classList.remove('hidden');
+        }
+
+        async function submitAdminUserForm(e) {
+            e.preventDefault();
+            showLoading('Menyimpan akun admin...');
+            try {
+                const editId = document.getElementById('editUserId').value;
+                const name = document.getElementById('uFullName').value.trim();
+                const username = document.getElementById('uUsername').value.trim();
+                const role = document.getElementById('uRole').value;
+                const active = document.getElementById('uStatus').value === 'true';
+                const errEl = document.getElementById('adminUserError');
+
+                if (adminsData.some(u => u.username.toLowerCase() === username.toLowerCase() && String(u.id) !== String(editId))) {
+                    errEl.textContent = 'Username sudah digunakan.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                if (editId) {
+                    const numId = Number(editId);
+                    const u = adminsData.find(x => x.id === numId);
+                    const activeSAs = adminsData.filter(x => x.role === 'superadmin' && x.active);
+                    if (u.role === 'superadmin' && activeSAs.length <= 1 && (role !== 'superadmin' || !active)) {
+                        errEl.textContent = 'Harus ada minimal 1 Super Admin yang aktif.';
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('admins').update({ name, username, role, active }).eq('id', numId);
+                        if (error) throw error;
+                    }
+                    u.name = name; u.username = username; u.role = role; u.active = active;
+                    await addLog('EDIT_ADMIN', `Edit akun "${username}" (Role: ${role})`);
+                } else {
+                    const payload = {
+                        name, username, role, active,
+                        password_hash: sha256(document.getElementById('uPassword').value)
+                    };
+                    if (isOnlineMode && supabaseClient) {
+                        const { data, error } = await supabaseClient.from('admins').insert([payload]).select();
+                        if (error) throw error;
+                        if (data && data[0]) adminsData.push(data[0]);
+                    } else {
+                        const nextId = adminsData.length ? Math.max(...adminsData.map(u => u.id)) + 1 : 1;
+                        adminsData.push({ id: nextId, ...payload });
+                    }
+                    await addLog('TAMBAH_ADMIN', `Tambah akun baru "${username}" (Role: ${role})`);
+                }
+
+                if (!isOnlineMode) persistLocalAll();
+                closeModal('adminUserModal');
+                renderSuperAdminViews();
+                showToast('Data akun admin disimpan.', 'success');
+            } catch (err) {
+                showToast('Gagal menyimpan akun: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function openResetUserPassModal(id) {
+            const u = adminsData.find(x => x.id === id);
+            if (!u) return;
+            document.getElementById('resetPassUserId').value = id;
+            document.getElementById('resetUserPassLabel').textContent = `Target akun: ${u.name} (${u.username})`;
+            document.getElementById('resetPassNew').value = '';
+            document.getElementById('resetUserPassModal').classList.remove('hidden');
+        }
+
+        async function submitResetUserPassword(e) {
+            e.preventDefault();
+            showLoading('Mereset password...');
+            try {
+                const id = Number(document.getElementById('resetPassUserId').value);
+                const newHash = sha256(document.getElementById('resetPassNew').value);
+                const u = adminsData.find(x => x.id === id);
+                if (!u) return;
+                if (isOnlineMode && supabaseClient) {
+                    const { error } = await supabaseClient.from('admins').update({ password_hash: newHash }).eq('id', id);
+                    if (error) throw error;
+                }
+                u.password_hash = newHash;
+                if (!isOnlineMode) persistLocalAll();
+                await addLog('RESET_PASSWORD', `Reset password untuk akun "${u.username}"`);
+                closeModal('resetUserPassModal');
+                showToast(`Password "${u.username}" berhasil direset.`, 'success');
+            } catch (err) {
+                showToast('Gagal reset password: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function toggleUserStatus(id) {
+            showLoading('Memperbarui status...');
+            try {
+                const u = adminsData.find(x => x.id === id);
+                if (!u || (currentUser && u.id === currentUser.id)) return;
+                const activeSAs = adminsData.filter(x => x.role === 'superadmin' && x.active);
+                if (u.role === 'superadmin' && u.active && activeSAs.length <= 1) {
+                    showToast('Tidak dapat menonaktifkan Super Admin aktif terakhir.', 'error');
+                    return;
+                }
+                const nextActive = !u.active;
+                if (isOnlineMode && supabaseClient) {
+                    const { error } = await supabaseClient.from('admins').update({ active: nextActive }).eq('id', id);
+                    if (error) throw error;
+                }
+                u.active = nextActive;
+                if (!isOnlineMode) persistLocalAll();
+                await addLog('UBAH_STATUS_ADMIN', `Status akun "${u.username}" diubah menjadi ${nextActive ? 'Aktif' : 'Nonaktif'}`);
+                renderSuperAdminViews();
+            } catch (err) {
+                showToast('Gagal mengubah status: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function confirmDeleteUser(id) {
+            const u = adminsData.find(x => x.id === id);
+            if (!u || (currentUser && u.id === currentUser.id)) return;
+            const activeSAs = adminsData.filter(x => x.role === 'superadmin' && x.active);
+            if (u.role === 'superadmin' && u.active && activeSAs.length <= 1) {
+                showToast('Tidak dapat menghapus Super Admin aktif terakhir.', 'error');
+                return;
+            }
+            openConfirmModal('Hapus Akun Admin', `Hapus permanen akun "${u.name}" (${u.username})?`, false, async () => {
+                showLoading('Menghapus akun...');
+                try {
+                    if (isOnlineMode && supabaseClient) {
+                        const { error } = await supabaseClient.from('admins').delete().eq('id', id);
+                        if (error) throw error;
+                    }
+                    adminsData = adminsData.filter(x => x.id !== id);
+                    if (!isOnlineMode) persistLocalAll();
+                    await addLog('HAPUS_ADMIN', `Hapus akun "${u.username}"`);
+                    renderSuperAdminViews();
+                    showToast('Akun admin dihapus.', 'info');
+                } catch (err) {
+                    showToast('Gagal menghapus akun: ' + err.message, 'error');
+                } finally {
+                    hideLoading();
+                }
+            });
+        }
+
+        // ==================== LOG ACTIVITY ====================
+        function renderLogsTable() {
+            const q = (document.getElementById('searchLog').value || '').toLowerCase();
+            const filtered = logsData.filter(l => {
+                if (!q) return true;
+                return (l.username || '').toLowerCase().includes(q)
+                    || (l.action || '').toLowerCase().includes(q)
+                    || (l.detail || '').toLowerCase().includes(q);
+            });
+
+            const tbody = document.getElementById('tbodyLogs');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-500">Tidak ada catatan log aktivitas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = filtered.map(l => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-4 text-xs text-slate-500 num-cell whitespace-nowrap">${escapeHTML(formatTimestampID(l.timestamp))}</td>
+                    <td class="py-2 px-4 font-semibold text-xs text-[#111827]">${escapeHTML(l.username)}</td>
+                    <td class="py-2 px-4 text-xs uppercase text-slate-600">${escapeHTML(l.role)}</td>
+                    <td class="py-2 px-4 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-navy border border-line">${escapeHTML(l.action)}</span></td>
+                    <td class="py-2 px-4 text-xs text-slate-600">${escapeHTML(l.detail)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function exportLogsCSV() {
+            if (logsData.length === 0) { showToast('Log aktivitas kosong.', 'warning'); return; }
+            const headers = ['Waktu', 'User', 'Role', 'Aksi', 'Detail'];
+            const rows = logsData.map(l => [formatTimestampID(l.timestamp), l.username, l.role, l.action, `"${String(l.detail || '').replace(/"/g, '""')}"`].join(','));
+            const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'Log_Activity_Donasi_GSS.csv'; a.click();
+            URL.revokeObjectURL(url);
+            addLog('EXPORT_LOG', 'Mengunduh Log Activity dalam format CSV');
+        }
+
+        // ==================== KONTROL APLIKASI ====================
+        function applyAppSettingsUI() {
+            const title = appSettings.app_title || 'Donasi GSS - Komatsu Indonesia';
+            const subtitle = appSettings.app_subtitle || 'Komatsu Indonesia';
+            document.title = title;
+            document.getElementById('topAppTitle').textContent = title;
+            document.getElementById('sidebarAppTitle').textContent = title.split(' - ')[0] || title;
+            document.getElementById('sidebarAppSubtitle').textContent = subtitle;
+            document.getElementById('pdfAppTitle').textContent = title;
+        }
+
+        function renderAppSettingsPanel() {
+            document.getElementById('settingAppTitle').value = appSettings.app_title || '';
+            document.getElementById('settingAppSubtitle').value = appSettings.app_subtitle || '';
+
+            const stats = [
+                { label: 'Mode DB', val: isOnlineMode ? 'Supabase' : 'Lokal' },
+                { label: 'Pemasukan', val: transaksiData.filter(t => t.tipe === 'pemasukan').length },
+                { label: 'Penyaluran', val: transaksiData.filter(t => t.tipe === 'penyaluran').length },
+                { label: 'Penerima', val: penerimaData.length },
+                { label: 'Master Plant', val: plantsData.length },
+                { label: 'Akun Admin', val: adminsData.length }
+            ];
+            document.getElementById('dbHealthStats').innerHTML = stats.map(s => `
+                <div class="p-3 rounded border border-line bg-slate-50">
+                    <div class="text-[10px] font-semibold uppercase text-slate-500">${s.label}</div>
+                    <div class="text-sm font-bold num-cell text-navy mt-0.5">${s.val}</div>
+                </div>
+            `).join('');
+        }
+
+        async function saveAppSettings(e) {
+            e.preventDefault();
+            showLoading('Menyimpan pengaturan...');
+            try {
+                const app_title = document.getElementById('settingAppTitle').value.trim();
+                const app_subtitle = document.getElementById('settingAppSubtitle').value.trim();
+                if (isOnlineMode && supabaseClient) {
+                    const { error } = await supabaseClient.from('app_settings').upsert([
+                        { key: 'app_title', value: app_title },
+                        { key: 'app_subtitle', value: app_subtitle }
+                    ]);
+                    if (error) throw error;
+                }
+                appSettings.app_title = app_title;
+                appSettings.app_subtitle = app_subtitle;
+                if (!isOnlineMode) persistLocalAll();
+                await addLog('UBAH_PENGATURAN', `Ubah judul aplikasi menjadi "${app_title}"`);
+                applyAppSettingsUI();
+                showToast('Pengaturan aplikasi diperbarui.', 'success');
+            } catch (err) {
+                showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function backupDatabaseJSON() {
+            const payload = { exportedAt: new Date().toISOString(), appSettings, plantsData, transaksiData, penerimaData, adminsData, logsData };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `Backup_Donasi_GSS_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+            URL.revokeObjectURL(url);
+            addLog('BACKUP_DB', 'Mengunduh backup database JSON');
+            showToast('Backup database (.json) diunduh.', 'success');
+        }
+
+        function restoreDatabaseJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                showLoading('Memulihkan database...');
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (!Array.isArray(data.transaksiData) || !Array.isArray(data.plantsData)) {
+                        showToast('Format file backup JSON tidak valid.', 'error');
+                        return;
+                    }
+                    if (isOnlineMode && supabaseClient) {
+                        await supabaseClient.from('transaksi').delete().neq('id', 0);
+                        await supabaseClient.from('penerima').delete().neq('id', 0);
+                        await supabaseClient.from('plants').delete().neq('id', 0);
+                        if (data.plantsData.length) await supabaseClient.from('plants').insert(data.plantsData.map(p => ({ name: p.name })));
+                        if (data.transaksiData.length) await supabaseClient.from('transaksi').insert(data.transaksiData.map(({ id, created_at, ...rest }) => rest));
+                        if (Array.isArray(data.penerimaData) && data.penerimaData.length) await supabaseClient.from('penerima').insert(data.penerimaData.map(({ id, created_at, ...rest }) => rest));
+                        await loadSupabaseData();
+                    } else {
+                        plantsData = data.plantsData;
+                        transaksiData = data.transaksiData;
+                        penerimaData = Array.isArray(data.penerimaData) ? data.penerimaData : [];
+                        if (data.appSettings) appSettings = data.appSettings;
+                        persistLocalAll();
+                    }
+                    await addLog('RESTORE_DB', `Restore database dari file "${file.name}"`);
+                    applyAppSettingsUI();
+                    renderAllDataViews();
+                    showToast('Database berhasil dipulihkan.', 'success');
+                } catch (err) {
+                    showToast('Gagal memulihkan backup: ' + err.message, 'error');
+                } finally {
+                    e.target.value = '';
+                    hideLoading();
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openResetFactoryModal() {
+            openConfirmModal(
+                'Reset Data Awal',
+                'Tindakan ini akan mengembalikan seluruh data Pemasukan, Penyaluran, Penerima Bantuan, dan Master Plant ke data referensi awal Januari 2027.',
+                true,
+                async () => {
+                    showLoading('Mereset data ke kondisi awal...');
+                    try {
+                        if (isOnlineMode && supabaseClient) {
+                            await supabaseClient.from('transaksi').delete().neq('id', 0);
+                            await supabaseClient.from('penerima').delete().neq('id', 0);
+                            await supabaseClient.from('plants').delete().neq('id', 0);
+                            await supabaseClient.from('plants').insert(SEED_PLANTS.map(name => ({ name })));
+                            await supabaseClient.from('transaksi').insert(SEED_TRANSAKSI);
+                            await supabaseClient.from('penerima').insert(SEED_PENERIMA);
+                            await loadSupabaseData();
+                        } else {
+                            plantsData = SEED_PLANTS.map((name, i) => ({ id: i + 1, name }));
+                            transaksiData = SEED_TRANSAKSI.map((t, i) => ({ id: i + 1, ...t }));
+                            penerimaData = SEED_PENERIMA.map((b, i) => ({ id: i + 1, ...b }));
+                            persistLocalAll();
+                        }
+                        await addLog('FACTORY_RESET', 'Reset seluruh data ke kondisi referensi awal');
+                        renderAllDataViews();
+                        showToast('Data berhasil direset ke referensi awal.', 'success');
+                    } catch (err) {
+                        showToast('Gagal mereset data: ' + err.message, 'error');
+                    } finally {
+                        hideLoading();
+                    }
+                }
+            );
+        }
+
+        // ==================== UNIVERSAL CONFIRMATION MODAL ====================
+        let pendingConfirmCallback = null;
+        let requireTypedReset = false;
+
+        function openConfirmModal(title, message, typedReset, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            requireTypedReset = typedReset;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirmTypedInput').value = '';
+            document.getElementById('confirmTypedWrap').classList.toggle('hidden', !typedReset);
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (requireTypedReset && document.getElementById('confirmTypedInput').value.trim() !== 'RESET') {
+                showToast('Ketik RESET dengan huruf kapital untuk konfirmasi.', 'warning');
+                return;
+            }
+            const cb = pendingConfirmCallback;
+            closeModal('confirmModal');
+            if (typeof cb === 'function') cb();
+        });
+
+        // ==================== EXPORT EXCEL (4 SHEETS) & PDF ====================
+        function exportSummarizeExcel() {
+            try {
+                let s1In = 0, s1Trf = 0, s1Cash = 0;
+                const sh1 = filteredPemasukan.map((d, i) => {
+                    s1In += Number(d.dana_masuk); s1Trf += Number(d.via_transfer); s1Cash += Number(d.cash_tunai);
+                    return { 'No': i + 1, 'Plant': d.plant, 'Bulan': d.bulan, 'Tahun': d.tahun, 'Dana Masuk (Rp)': d.dana_masuk, 'Via Transfer (Rp)': d.via_transfer, 'Cash/Tunai (Rp)': d.cash_tunai, 'Keterangan': d.keterangan || '' };
+                });
+                sh1.push({ 'No': '', 'Plant': 'TOTAL PEMASUKAN', 'Bulan': '', 'Tahun': '', 'Dana Masuk (Rp)': s1In, 'Via Transfer (Rp)': s1Trf, 'Cash/Tunai (Rp)': s1Cash, 'Keterangan': '' });
+
+                let s2Pen = 0, s2Out = 0;
+                const sh2 = filteredPenyaluran.map((d, i) => {
+                    s2Pen += Number(d.penerima_bantuan); s2Out += Number(d.dana_diserahkan);
+                    return { 'No': i + 1, 'Plant': d.plant, 'Bulan': d.bulan, 'Tahun': d.tahun, 'Tanggal Distribusi': formatDateID(d.tanggal_distribusi), 'Penerima Bantuan (org)': d.penerima_bantuan, 'Dana Diserahkan (Rp)': d.dana_diserahkan, 'Keterangan': d.keterangan || '' };
+                });
+                sh2.push({ 'No': '', 'Plant': 'TOTAL PENYALURAN', 'Bulan': '', 'Tahun': '', 'Tanggal Distribusi': '', 'Penerima Bantuan (org)': s2Pen, 'Dana Diserahkan (Rp)': s2Out, 'Keterangan': '' });
+
+                let s3Nom = 0;
+                const sh3 = penerimaData.map((b, i) => {
+                    s3Nom += Number(b.jumlah_donasi);
+                    return { 'No': i + 1, 'Nama': b.nama, 'Plant': b.plant, 'Jumlah Donasi (Rp)': b.jumlah_donasi, 'Keterangan': b.keterangan || '' };
+                });
+                sh3.push({ 'No': '', 'Nama': 'TOTAL', 'Plant': `${penerimaData.length} Orang`, 'Jumlah Donasi (Rp)': s3Nom, 'Keterangan': '' });
+
+                const pMap = {};
+                filteredPemasukan.forEach(d => {
+                    if (!pMap[d.plant]) pMap[d.plant] = { in: 0, trf: 0, cash: 0, out: 0, pen: 0 };
+                    pMap[d.plant].in += Number(d.dana_masuk); pMap[d.plant].trf += Number(d.via_transfer); pMap[d.plant].cash += Number(d.cash_tunai);
+                });
+                filteredPenyaluran.forEach(d => {
+                    if (!pMap[d.plant]) pMap[d.plant] = { in: 0, trf: 0, cash: 0, out: 0, pen: 0 };
+                    pMap[d.plant].out += Number(d.dana_diserahkan); pMap[d.plant].pen += Number(d.penerima_bantuan);
+                });
+                const sh4 = Object.keys(pMap).map((p, i) => ({
+                    'No': i + 1, 'Plant': p, 'Dana Masuk (Rp)': pMap[p].in, 'Via Transfer (Rp)': pMap[p].trf,
+                    'Cash/Tunai (Rp)': pMap[p].cash, 'Dana Disalurkan (Rp)': pMap[p].out,
+                    'Saldo Bersih (Rp)': pMap[p].in - pMap[p].out, 'Penerima (org)': pMap[p].pen
+                }));
+                const allIn = transaksiData.filter(t => t.tipe === 'pemasukan').reduce((s, t) => s + Number(t.dana_masuk), 0);
+                const allOut = transaksiData.filter(t => t.tipe === 'penyaluran').reduce((s, t) => s + Number(t.dana_diserahkan), 0);
+                sh4.push({ 'No': '', 'Plant': 'TOTAL (FILTER)', 'Dana Masuk (Rp)': s1In, 'Via Transfer (Rp)': s1Trf, 'Cash/Tunai (Rp)': s1Cash, 'Dana Disalurkan (Rp)': s2Out, 'Saldo Bersih (Rp)': s1In - s2Out, 'Penerima (org)': s2Pen });
+                sh4.push({ 'No': '', 'Plant': 'SALDO TOTAL KESELURUHAN', 'Dana Masuk (Rp)': allIn, 'Via Transfer (Rp)': '', 'Cash/Tunai (Rp)': '', 'Dana Disalurkan (Rp)': allOut, 'Saldo Bersih (Rp)': allIn - allOut, 'Penerima (org)': '' });
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sh1), 'Data Pemasukan');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sh2), 'Data Penyaluran');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sh3), 'Data Penerima Bantuan');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sh4), 'Ringkasan Saldo & Plant');
+                XLSX.writeFile(wb, 'Summarize_Donasi_GSS_Komatsu_Indonesia.xlsx');
+
+                addLog('EXPORT_EXCEL', 'Mengunduh Export Summarize (4 Sheet Excel)');
+                showToast('File Excel (4 Sheet) berhasil diunduh.', 'success');
+            } catch (err) {
+                showToast('Gagal mengekspor Excel: ' + err.message, 'error');
+            }
+        }
+
+        async function exportDashboardPDF() {
+            const prevSection = currentSection;
+            if (currentSection !== 'dashboard') switchSection('dashboard');
+
+            showLoading('Menyiapkan Dashboard PDF...');
+            const area = document.getElementById('dashboard-export-area');
+            const pdfHeader = document.getElementById('pdfHeader');
+
+            try {
+                document.getElementById('pdfExportDate').textContent = `Tanggal Cetak: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+                const b = document.getElementById('filterBulan').value || 'Semua Bulan';
+                const y = document.getElementById('filterTahun').value || 'Semua Tahun';
+                const p = document.getElementById('filterPlant').value || 'Semua Plant';
+                document.getElementById('pdfFilterSummary').textContent = `Filter: ${b} | ${y} | ${p}`;
+
+                pdfHeader.classList.remove('hidden');
+                await new Promise(r => setTimeout(r, 250));
+
+                const canvas = await html2canvas(area, { scale: 2, useCORS: true, backgroundColor: '#F3F5F8', logging: false });
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                const pdfW = pdf.internal.pageSize.getWidth(), pdfH = pdf.internal.pageSize.getHeight();
+                const margin = 8, maxW = pdfW - margin * 2, maxH = pdfH - margin * 2;
+                const props = pdf.getImageProperties(imgData);
+                const ratio = Math.min(maxW / props.width, maxH / props.height);
+                pdf.addImage(imgData, 'PNG', (pdfW - props.width * ratio) / 2, (pdfH - props.height * ratio) / 2, props.width * ratio, props.height * ratio);
+                pdf.save('Dashboard_Donasi_GSS_Komatsu_Indonesia.pdf');
+
+                await addLog('EXPORT_PDF', 'Mengunduh Export Dashboard PDF');
+                showToast('Dashboard PDF berhasil diunduh.', 'success');
+            } catch (err) {
+                showToast('Gagal mengekspor PDF: ' + err.message, 'error');
+            } finally {
+                pdfHeader.classList.add('hidden');
+                if (prevSection !== 'dashboard') switchSection(prevSection);
+                hideLoading();
+            }
+        }
+
+        // ==================== TOAST NOTIFICATIONS ====================
+        function showToast(msg, type = 'info') {
+            const colors = {
+                success: 'bg-fin-in text-white',
+                error: 'bg-fin-out text-white',
+                warning: 'bg-amber-700 text-white',
+                info: 'bg-navy text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-anim pointer-events-auto px-4 py-3 rounded-md shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            document.getElementById('toastContainer').appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
